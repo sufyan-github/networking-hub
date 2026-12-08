@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>এথিক্যাল হ্যাকিং: পদ্ধতি ও পেনটেস্ট ল্যাব</title>
+<meta name="claude:search" content="A Bengali guide to ethical hacking as a lawful profession. It walks through penetration-testing phases in an isolated 3D lab, from written authorisation and scoping through recon, scanning, vulnerability analysis, controlled exploitation concepts, privilege escalation concepts, what defenders see, and reporting. It includes a CVSS v3.1 calculator, the 14 MITRE ATT&CK tactics with defences, rules-of-engagement and report templates, safe Nmap basics for your own lab, labs, practice platforms and a certification path.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a professional penetration tester briefing a new hire — rigorous about permission, methodical, honest about impact.
+   IDEA: an engagement inside a fenced lab — every move has a scope, a log trail and a line in the report.
+   PICTURE: isolated green lab in 3D with Kali, vulnerable targets and a defender SIEM; internet fenced off in red.
+   COLOUR and TYPE: cable-blue field, scan coral, impact red, defender amber; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench → legal & scope → lab build → recon basics → CVSS calculator → ATT&CK → report template → labs → practice & certs. */
+#cvss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+#cvss fieldset{border:1px solid var(--line);border-radius:12px;padding:8px 12px 10px;margin:0;background:var(--bg)}
+#cvss legend{font-size:14px;font-weight:600;padding:0 4px}
+#cvss label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px;cursor:pointer}
+#cvss input{width:18px;height:18px;accent-color:#1883bd}
+.cvw{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:860px){.cvw{grid-template-columns:1fr}}
+.score{display:flex;align-items:baseline;gap:12px;border-radius:14px;padding:16px 18px;background:color-mix(in srgb,var(--c) 22%,var(--bg));border:2px solid var(--c)}
+.score b{font:700 52px/1 "Baloo Da 2",sans-serif}.score span{font-size:22px;font-weight:600}
+.vec{font-size:13px;overflow-wrap:anywhere}.sm{font-size:14px;color:var(--mut)}
+#cvPreset{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;margin-bottom:12px;max-width:100%}
+.tid{color:var(--sky);font-size:13px}
+.law{border:2px solid var(--bad);border-radius:14px;padding:16px 18px;background:color-mix(in srgb,var(--bad) 6%,var(--bg))}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৭ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>এথিক্যাল হ্যাকিং: পদ্ধতি ও পেনটেস্ট ল্যাব</h1>
+ <p class="lede">এথিক্যাল হ্যাকার মানে অনুমতি নিয়ে, নিয়ম মেনে দুর্বলতা খুঁজে বের করে <b>ঠিক করানো</b> পেশাদার। নিচের বিচ্ছিন্ন ল্যাবে একটা পূর্ণ পেনটেস্টের ধাপগুলো দেখুন — প্রতিটা ধাপে ডিফেন্ডার কী দেখে সেটাও।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="বিচ্ছিন্ন পেনটেস্ট ল্যাবের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel"><label>পেনটেস্টের ধাপ</label><div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div></aside>
+ </div>
+</div></header>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#legal">আইন ও স্কোপ</a><a href="#lab">ল্যাব বানানো</a><a href="#recon">স্ক্যানিংয়ের বেসিক</a><a href="#cvss-sec">CVSS ক্যালকুলেটর</a><a href="#attck">MITRE ATT&amp;CK</a><a href="#report">রিপোর্ট</a><a href="#labs">ল্যাব</a><a href="#path">অনুশীলন ও সার্টিফিকেশন</a></div></nav>
+
+<section class="band" id="legal"><div class="wrap">
+ <h2>আইন, নৈতিকতা ও স্কোপ — সবার আগে</h2>
+ <div class="law"><p style="margin:0"><b>মূল নিয়ম:</b> যে সিস্টেম আপনার নয়, তার মালিকের <b>লিখিত</b> অনুমতি ছাড়া স্ক্যান, লগইনের চেষ্টা বা দুর্বলতা পরীক্ষা করবেন না — "শুধু দেখছিলাম" আইনের চোখে অজুহাত নয়। বাংলাদেশসহ প্রায় সব দেশে অননুমোদিত প্রবেশ দণ্ডনীয় অপরাধ। চাকরিতেও ঊর্ধ্বতনের লিখিত অনুমতি লাগে।</p></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>যেখানে বৈধভাবে অনুশীলন</h3><ul><li>নিজের বিচ্ছিন্ন ল্যাব (host-only নেটওয়ার্ক)</li><li>TryHackMe, Hack The Box, PortSwigger Academy — এগুলোর লক্ষ্যই আক্রমণের জন্য বানানো</li><li>বাগ বাউন্টি প্রোগ্রাম — শুধু তাদের প্রকাশিত স্কোপ ও নিয়মের ভেতরে</li><li>CTF প্রতিযোগিতা</li></ul></div>
+  <div class="box"><h3>Rules of Engagement-এ যা থাকে</h3><ul><li>স্কোপ: কোন IP, ডোমেইন, অ্যাপ — আর কোনগুলো বাদ</li><li>সময়সীমা ও কাজের ঘণ্টা</li><li>অনুমোদিত/নিষিদ্ধ কৌশল (DoS, সোশ্যাল ইঞ্জিনিয়ারিং, শারীরিক প্রবেশ)</li><li>সংবেদনশীল তথ্য পেলে কী করবেন</li><li>জরুরি যোগাযোগ ও থামানোর সংকেত</li><li>উভয় পক্ষের সই</li></ul></div>
+  <div class="box"><h3>দায়িত্বশীল প্রকাশ</h3><p>অনুমতি ছাড়া কোথাও দুর্বলতা চোখে পড়লে আরও খোঁজাখুঁজি নয়। প্রতিষ্ঠানের security.txt বা নিরাপত্তা যোগাযোগে জানান, ঠিক হওয়ার সময় দিন, প্রকাশ্যে বলার আগে অনুমতি নিন।</p></div>
+ </div>
+ <h3 style="margin-top:22px">অনুমতিপত্রের কাঠামো (আইনজীবী দিয়ে যাচাই করাবেন)</h3>
+ <div id="roe"></div>
+</div></section>
+
+<section class="band alt" id="lab"><div class="wrap">
+ <h2>নিজের পেনটেস্ট ল্যাব (১৬ GB RAM)</h2>
+ <div class="grid">
+  <div class="box"><h3>১. নেটওয়ার্ক বিচ্ছিন্ন রাখুন</h3><p>VirtualBox → File → Tools → Network Manager → একটা Host-only নেটওয়ার্ক (192.168.56.0/24)। দুর্বল VM-গুলোতে <b>শুধু</b> এই অ্যাডাপ্টার — NAT/Bridged নয়। Metasploitable কখনো ইন্টারনেটে বা অফিসের নেটওয়ার্কে নয়।</p></div>
+  <div class="box"><h3>২. মেশিনগুলো</h3><ul><li><b>Kali Linux</b> (৪ GB) — টুলসহ আক্রমণকারী (CML 2.11-এ Kali নোডও আছে)</li><li><b>Metasploitable 2</b> (৫১২ MB) — ইচ্ছাকৃত দুর্বল Linux</li><li><b>OWASP Juice Shop / DVWA</b> — Docker-এ, দুর্বল ওয়েব অ্যাপ</li><li><b>Windows ইভ্যালুয়েশন</b> (৪ GB) — পরে AD ল্যাবের জন্য (মডিউল ৯)</li><li><b>Wazuh</b> (৪ GB) — ডিফেন্ডারের চোখ</li></ul></div>
+  <div class="box"><h3>৩. স্ন্যাপশট</h3><p>প্রতিটা VM পরিষ্কার অবস্থায় Snapshot নিন। ভুল হলে এক ক্লিকে ফেরত। একসাথে সব চালাবেন না — কাজ অনুযায়ী ২–৩টা।</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="recon"><div class="wrap">
+ <h2>স্ক্যানিংয়ের বেসিক (শুধু নিজের ল্যাবে)</h2>
+ <p class="lede">Nmap নেটওয়ার্ক ইঞ্জিনিয়ারদেরও প্রতিদিনের টুল — নিজের নেটওয়ার্কে কী খোলা আছে জানতে। প্রতিটা স্ক্যান ডিফেন্ডারের লগে কেমন দেখায় সেটাও লক্ষ্য করুন।</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>কাজ</th><th>কমান্ড</th><th>কী করে</th><th>ডিফেন্ডার যা দেখে</th></tr></thead><tbody>
+  <tr><td>জীবিত হোস্ট</td><td class="m">nmap -sn 192.168.56.0/24</td><td>ARP/ICMP দিয়ে কে আছে</td><td>অল্প সময়ে অনেক ARP/ping</td></tr>
+  <tr><td>সাধারণ পোর্ট</td><td class="m">nmap 192.168.56.101</td><td>সবচেয়ে প্রচলিত ১০০০ পোর্ট</td><td>এক উৎস থেকে অনেক পোর্টে SYN — IDS "port scan"</td></tr>
+  <tr><td>সব পোর্ট</td><td class="m">nmap -p- 192.168.56.101</td><td>৬৫,৫৩৫টা পোর্ট</td><td>আরও স্পষ্ট স্ক্যান প্যাটার্ন</td></tr>
+  <tr><td>সার্ভিস ও ভার্সন</td><td class="m">nmap -sV -sC 192.168.56.101</td><td>কোন সফটওয়্যার, কোন ভার্সন, ডিফল্ট স্ক্রিপ্ট</td><td>সার্ভিস লগে অদ্ভুত সংযোগ</td></tr>
+  <tr><td>ফল সেভ</td><td class="m">nmap -sV -oA scan1 192.168.56.0/24</td><td>৩ ফরম্যাটে ফাইল — রিপোর্টের প্রমাণ</td><td>—</td></tr>
+  <tr><td>ওয়েব ডিরেক্টরি</td><td class="m">gobuster dir -u http://192.168.56.102 -w common.txt</td><td>লুকানো পেজ খোঁজা</td><td>অ্যাক্সেস লগে শত শত 404</td></tr>
+ </tbody></table></div>
+ <p class="note">স্ক্যান শেষে নিজেকে প্রশ্ন করুন: "এই পোর্টটা কেন খোলা? দরকার আছে?" — ডিফেন্সের জন্য সেটাই আসল শিক্ষা।</p>
+</div></section>
+
+<section class="band alt" id="cvss-sec"><div class="wrap">
+ <h2>CVSS v3.1 ক্যালকুলেটর: দুর্বলতা কতটা গুরুতর</h2>
+ <p class="lede">প্রতিটা দুর্বলতার একটা স্কোর (০–১০) — কোনটা আগে ঠিক করতে হবে তা ঠিক করার সাধারণ ভাষা। নতুন CVSS v4.0-ও চালু আছে, তবে বেশিরভাগ রিপোর্ট ও ডেটাবেসে এখনো v3.1 দেখবেন।</p>
+ <div class="cvw"><div><select id="cvPreset" aria-label="উদাহরণ"></select><div id="cvss"></div></div><div id="cvOut" aria-live="polite"></div></div>
+</div></section>
+
+<section class="band" id="attck"><div class="wrap">
+ <h2>MITRE ATT&amp;CK: আক্রমণকারীর ১৪টা লক্ষ্য</h2>
+ <p class="lede">বাস্তব আক্রমণে দেখা কৌশলের বিশ্বজুড়ে ব্যবহৃত তালিকা। রেড টিম এটা দিয়ে পরিকল্পনা করে, ব্লু টিম এটা দিয়ে দেখে কোথায় ডিটেকশন নেই। <a href="https://attack.mitre.org" rel="noopener">attack.mitre.org</a>-এ প্রতিটা কৌশলের বিস্তারিত।</p>
+ <div id="attack"></div>
+</div></section>
+
+<section class="band alt" id="report"><div class="wrap">
+ <h2>পেনটেস্ট রিপোর্টের টেমপ্লেট</h2>
+ <p class="lede">ক্লায়েন্ট আপনার স্ক্রিনশট নয়, রিপোর্ট কেনে। দুই পাঠক: ম্যানেজমেন্ট (ঝুঁকি ও খরচ বোঝে) আর টেকনিক্যাল টিম (কী ঠিক করবে)। প্রতিটা Finding এমনভাবে লিখুন যেন অন্য কেউ তা পুনরায় ঘটিয়ে যাচাই করতে পারে।</p>
+ <div id="rep"></div>
+</div></section>
+
+<section class="band" id="labs"><div class="wrap">
+ <h2>ল্যাব</h2>
+ <div id="labList"></div>
+</div></section>
+
+<section class="band alt" id="path"><div class="wrap">
+ <h2>অনুশীলন, সার্টিফিকেশন ও ক্যারিয়ার</h2>
+ <div class="grid">
+  <div class="box"><h3>প্ল্যাটফর্মের ক্রম</h3><ol><li><b>TryHackMe</b> — Pre Security → Jr Penetration Tester পথ (নির্দেশিত, শুরুর জন্য সেরা)</li><li><b>Hack The Box</b> — Starting Point, তারপর Easy মেশিন</li><li><b>PortSwigger Web Security Academy</b> — ওয়েব (ফ্রি, মডিউল ৮)</li><li><b>VulnHub</b> — ডাউনলোড করে নিজের ল্যাবে</li><li><b>CTF</b> — CTFtime.org-এ প্রতিযোগিতার তালিকা; writeup লিখুন</li></ol></div>
+  <div class="box"><h3>সার্টিফিকেশনের পথ</h3><ol><li>নেটওয়ার্ক ভিত্তি: CCNA (এই হাব)</li><li>নিরাপত্তা ভিত্তি: CompTIA Security+ বা CCNA Cybersecurity</li><li>হাতে-কলমে শুরু: eJPT</li><li>মাঝারি: PNPT (পূর্ণ পেনটেস্ট + রিপোর্ট)</li><li>শিল্পের মানদণ্ড: OSCP</li></ol><p>কিছু চাকরির বিজ্ঞপ্তিতে CEH চাওয়া হয়; তবে দক্ষতা যাচাইয়ে হাতে-কলমে পরীক্ষাগুলো বেশি সম্মান পায়।</p></div>
+  <div class="box"><h3>ভূমিকা</h3><ul><li><b>পেনটেস্টার</b> — নির্দিষ্ট স্কোপে দুর্বলতা খোঁজা ও রিপোর্ট</li><li><b>রেড টিমার</b> — আসল আক্রমণকারীর মতো লক্ষ্যভিত্তিক, লুকিয়ে</li><li><b>AppSec</b> — ডেভেলপারদের সাথে নিরাপদ কোড</li><li><b>SOC অ্যানালিস্ট</b> — ব্লু টিম; অনেকের শুরু এখান থেকে, আক্রমণ বোঝা এখানে বড় সুবিধা</li></ul></div>
+ </div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৭। এই মডিউল প্রতিরক্ষা ও বৈধ পেশাদার কাজের জন্য। অনুমতি ছাড়া কোনো সিস্টেমে প্রয়োগ করবেন না।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+document.getElementById('roe').innerHTML=c(`পেনিট্রেশন টেস্ট অনুমোদনপত্র
+তারিখ: ____________
+প্রতিষ্ঠান (মালিক): ____________   অনুমোদনকারী: নাম, পদ, সই
+পরীক্ষক: ____________ (প্রতিষ্ঠান/ব্যক্তি)
+
+১. স্কোপ (শুধু এগুলো):  203.0.113.0/28 · app.example.com · VPN পোর্টাল
+   স্কোপের বাইরে:        প্রোডাকশন ডেটাবেস, তৃতীয় পক্ষের ক্লাউড সার্ভিস, কর্মীদের ব্যক্তিগত ডিভাইস
+২. সময়: ____ থেকে ____, প্রতিদিন রাত ১০টা–সকাল ৬টা (BST)
+৩. অনুমোদিত: স্ক্যানিং, দুর্বলতা যাচাই, নিয়ন্ত্রিত এক্সপ্লয়টেশন (প্রমাণ পর্যন্ত)
+   নিষিদ্ধ: DoS/লোড টেস্ট, ডেটা মুছা/বদলানো, সোশ্যাল ইঞ্জিনিয়ারিং (আলাদা অনুমতি ছাড়া)
+৪. সংবেদনশীল তথ্য: দেখা মাত্র থামা ও জানানো; কপি রাখা যাবে না
+৫. জরুরি যোগাযোগ: ____ (২৪/৭)   থামানোর সংকেত: ফোনে "STOP-TEST"
+৬. ফলাফল: শুধু অনুমোদনকারীর কাছে এনক্রিপ্টেড রিপোর্ট; কাজ শেষে সব প্রমাণ মুছে ফেলা
+সই: মালিক ________   পরীক্ষক ________`);
+document.getElementById('rep').innerHTML=c(`১. এক্সিকিউটিভ সারাংশ (১ পাতা, টেকনিক্যাল শব্দ ছাড়া)
+   - কী পরীক্ষা হলো, সামগ্রিক ঝুঁকি, শীর্ষ ৩টা সমস্যা ও ব্যবসায়িক প্রভাব, মূল সুপারিশ
+২. স্কোপ ও পদ্ধতি
+   - লক্ষ্য, সময়, পদ্ধতি (PTES / OWASP WSTG), টুল, সীমাবদ্ধতা
+৩. ফলাফলের সারণি
+   | # | শিরোনাম                 | তীব্রতা  | CVSS | অবস্থা  |
+   | 1 | পুরনো FTP সার্ভিস       | Critical | 9.8  | খোলা    |
+৪. প্রতিটা Finding
+   - শিরোনাম ও তীব্রতা (CVSS ভেক্টর সহ)
+   - প্রভাবিত সিস্টেম
+   - বর্ণনা: কী দুর্বলতা, কেন হয়
+   - প্রমাণ: ধাপে ধাপে কী করেছেন, স্ক্রিনশট (সংবেদনশীল তথ্য ঝাপসা)
+   - ব্যবসায়িক প্রভাব
+   - সমাধান: নির্দিষ্ট ও বাস্তবসম্মত (প্যাচ ভার্সন, কনফিগ লাইন)
+   - রেফারেন্স: CVE, CWE, ভেন্ডর অ্যাডভাইজরি
+৫. ইতিবাচক দিক (যা ভালো করা আছে)
+৬. পরিশিষ্ট: স্ক্যানের কাঁচা ফল, টুলের তালিকা, পরীক্ষার লগ`);
+const L=[
+['১. বিচ্ছিন্ন ল্যাব তৈরি','Host-only নেটওয়ার্ক, Kali + Metasploitable2। Kali থেকে Metasploitable-এ ping যায় কিন্তু Metasploitable থেকে ইন্টারনেটে যায় না — নিশ্চিত হোন।','ip a          # Kali-তে\nping -c2 192.168.56.101\n# Metasploitable-এ: ping 8.8.8.8 → ব্যর্থ হওয়া উচিত'],
+['২. ডিসকভারি ও সার্ভিস ম্যাপ','পুরো ল্যাব সাবনেট স্ক্যান করে প্রতিটা হোস্টের পোর্ট-সার্ভিস-ভার্সনের টেবিল বানান।','nmap -sn 192.168.56.0/24\nnmap -sV -sC -oA meta2 192.168.56.101\ncat meta2.nmap'],
+['৩. দুর্বলতা স্ক্যান','Greenbone/OpenVAS (Docker বা Kali-তে) দিয়ে Metasploitable স্ক্যান; Nmap-এর তালিকার সাথে মেলান, কোনগুলো ভুল পজিটিভ মনে হয় নোট করুন।','# Kali\nsudo apt install gvm && sudo gvm-setup\nsudo gvm-start   # ব্রাউজারে https://127.0.0.1:9392'],
+['৪. গবেষণা: ভার্সন থেকে CVE','প্রতিটা পুরনো সার্ভিসের ভার্সন NVD (nvd.nist.gov) আর Exploit-DB-তে খুঁজুন; ওপরের ক্যালকুলেটরে CVSS মিলিয়ে দেখুন।','searchsploit vsftpd 2.3.4\nsearchsploit samba 3.0'],
+['৫. নির্দেশিত এক্সপ্লয়টেশন অনুশীলন','TryHackMe-র "Metasploit: Introduction" ও "Blue" রুম — ধাপগুলো সেখানে আইনি পরিবেশে দেওয়া; তারপর একই ধারণা নিজের Metasploitable-এ।','# নিজের ল্যাবে শুধু\nmsfconsole\n# search, info, show options — রুমের নির্দেশনা অনুযায়ী'],
+['৬. প্রিভিলেজ এস্কেলেশন অডিট (ডিফেন্সিভ)','নিজের Ubuntu সার্ভারে আক্রমণকারীর চোখে দেখুন — কোথায় ভুল কনফিগ, তারপর ঠিক করুন।','sudo -l\nfind / -perm -4000 -type f 2>/dev/null\nls -l /etc/cron* /etc/crontab\nfind / -writable -type f -path "/etc/*" 2>/dev/null'],
+['৭. পার্পল টিম','Kali থেকে স্ক্যান চালানোর সময় Wazuh/Suricata কী অ্যালার্ট দিল লিখুন; কোন ধাপ নিঃশব্দে পার হলো?','# Suricata অ্যালার্ট\nsudo tail -f /var/log/suricata/fast.log'],
+['৮. রিপোর্ট লিখুন','Metasploitable-এর অন্তত ৫টা Finding নিয়ে ওপরের টেমপ্লেটে পূর্ণ রিপোর্ট — GitHub-এ পোর্টফোলিওতে রাখুন।','# ফাইল: reports/metasploitable2-pentest.md']];
+document.getElementById('labList').innerHTML=L.map(l=>`<details class="acc"><summary><b>${UI.esc(l[0])}</b></summary><div class="in"><p>${UI.esc(l[1])}</p>${c(l[2])}</div></details>`).join('');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
