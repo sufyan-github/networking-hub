@@ -14,6 +14,7 @@
 | [`academy/projects/`](academy/projects/index.html) | **মডিউল ৫: রিয়েল প্রজেক্ট ও টুল** — ৮টা প্রজেক্ট, ১৬ GB ল্যাব সেটআপ, MOP, পথনকশা |
 | [`academy/linux/`](academy/linux/index.html) | **মডিউল ৬: Linux ও Python** — সার্ভারের ভেতরে 3D, ব্রাউজারে টার্মিনাল ল্যাব ও চ্যালেঞ্জ, পারমিশন, Bash ও Python স্ক্রিপ্ট |
 | [`academy/hacking/`](academy/hacking/index.html) | **মডিউল ৭: এথিক্যাল হ্যাকিং** — পেনটেস্টের ধাপ 3D-তে, আইন ও স্কোপ, CVSS ক্যালকুলেটর, MITRE ATT&CK, রিপোর্ট টেমপ্লেট, বৈধ ল্যাব |
+| [`academy/websec/`](academy/websec/index.html) | **মডিউল ৮: ওয়েব সিকিউরিটি** — OWASP Top 10:2025 3D-তে, দুর্বল বনাম নিরাপদ কোড, হেডার চেকার, ইনজেকশন বোঝা, Burp ও Juice Shop ল্যাব |
 
 ## চালানো
 

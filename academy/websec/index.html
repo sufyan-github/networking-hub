@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ওয়েব সিকিউরিটি — OWASP Top 10:2025</title>
+<meta name="claude:search" content="A Bengali web-application security module built on the OWASP Top 10:2025. Each risk, from broken access control and misconfiguration through supply chain, cryptography, injection, insecure design, authentication, integrity, logging and exceptional conditions, is animated in a 3D web stack with vulnerable and fixed code side by side. It includes an HTTP security-header checker, a safe injection visualiser, HTTP and session basics, Burp Suite and Juice Shop lab setup, API security, a secure-coding checklist and projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: an application-security engineer pairing with a developer — show the bug, show the fix, no drama.
+   IDEA: the web request's journey through CDN/WAF, proxy, app and database, with the weak link highlighted.
+   PICTURE: 3D web stack; each OWASP risk replays normal vs attack vs defended, with code diffs beneath.
+   COLOUR and TYPE: cable-blue field, attack red, fix green; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench → risk dossier (bad vs good code) → OWASP index → header checker → injection visualiser → HTTP basics → Burp lab → API → checklist → labs. */
+#oDoc h2 small{display:block;font:500 17px "Hind Siliguri",sans-serif;color:var(--mut);margin-top:4px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.cmp .bad{border-color:var(--bad)}.cmp .good{border-color:#5aa800}
+@media(max-width:800px){.cmp{grid-template-columns:1fr}}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.oc{min-height:84px;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.oc:hover{border-color:var(--sky)}.oc b{font-size:16px}.oc .m{font-size:12px;color:var(--bad)}.oc .en{font-size:13px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
+#hIn{width:100%;min-height:220px;font:13px/1.5 "JetBrains Mono",monospace;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink)}
+.hres{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hres li{border-inline-start:4px solid;padding:8px 12px;border-radius:0 10px 10px 0;background:var(--card);font-size:15px}
+.hres li.ok{border-color:#5aa800}.hres li.warn{border-color:#e29a2d}.hres li.bad{border-color:var(--bad)}
+.hres code{display:block;margin-top:4px;font-size:12.5px;color:var(--sky)}.hs{font-size:18px;margin:0 0 8px}
+.bar2{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#iIn{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px "JetBrains Mono",monospace;background:var(--bg);color:var(--ink)}
+.ib{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:10px;background:var(--bg)}.ib h4{font-size:15px;margin:0 0 6px}
+.mono{margin:0;font:13px/1.5 "JetBrains Mono",monospace;background:var(--code);color:#d6ecf5;border-radius:8px;padding:10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.sm{font-size:13.5px;color:var(--mut);margin:6px 0 0}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৮ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>ওয়েব সিকিউরিটি: OWASP Top 10:2025</h1>
+ <p class="lede">ওয়েব অ্যাপ এখন বেশিরভাগ আক্রমণের প্রথম দরজা। OWASP-এর ২০২৫ সালের তালিকার প্রতিটা ঝুঁকি 3D-তে দেখুন — স্বাভাবিক অনুরোধ, আক্রমণ, আর যে নিয়ন্ত্রণ তাকে থামায় — তারপর নিচে দুর্বল আর নিরাপদ কোড পাশাপাশি।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="ওয়েব অ্যাপ স্ট্যাকের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel"><label for="oPick">ঝুঁকি</label><select id="oPick"></select><div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div></aside>
+ </div>
+</div></header>
+<section class="band" id="oDoc" aria-live="polite"></section>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#list">১০টা ঝুঁকি</a><a href="#headers">হেডার চেকার</a><a href="#inject">ইনজেকশন বোঝা</a><a href="#http">HTTP ও সেশন</a><a href="#burp">Burp ল্যাব</a><a href="#api">API সিকিউরিটি</a><a href="#check">নিরাপদ কোডিং</a><a href="#labs">ল্যাব ও প্রজেক্ট</a></div></nav>
+
+<section class="band alt" id="list"><div class="wrap">
+ <h2>OWASP Top 10:2025</h2>
+ <p class="lede">২০২১-এর পর প্রথম আপডেট। নতুন এসেছে সফটওয়্যার সাপ্লাই চেইন আর ব্যতিক্রমী অবস্থা সামলানো; SSRF এখন অ্যাক্সেস কন্ট্রোলের অংশ। তালিকাটা "সচেতনতার নথি" — পূর্ণ টেস্ট চেকলিস্ট নয়; বিস্তারিত পরীক্ষার জন্য OWASP WSTG ও ASVS।</p>
+ <div class="ogrid" id="owGrid"></div>
+</div></section>
+
+<section class="band" id="headers"><div class="wrap">
+ <h2>HTTP সিকিউরিটি হেডার চেকার</h2>
+ <p class="lede">নিজের সাইটের হেডার নিন: <code>curl -sI https://আপনার-সাইট</code> (বা ব্রাউজারের DevTools → Network → Response Headers), নিচে পেস্ট করুন। সব যাচাই আপনার ব্রাউজারেই হয়।</p>
+ <div class="two"><div><div class="bar2"><button class="btn" type="button" id="hBad">দুর্বল উদাহরণ</button><button class="btn" type="button" id="hGood">ভালো উদাহরণ</button></div><textarea id="hIn" spellcheck="false" aria-label="রেসপন্স হেডার"></textarea></div><div id="hOut" aria-live="polite"></div></div>
+</div></section>
+
+<section class="band alt" id="inject"><div class="wrap">
+ <h2>ইনজেকশন বোঝা (নিরাপদ, শুধু লেখা হিসেবে)</h2>
+ <p class="lede">নিচে কিছু লিখুন — দেখুন একই ইনপুট জোড়া লাগানো কোয়েরি/HTML-এ কী বানায়, আর প্যারামিটার/এনকোডিং কীভাবে তা নিরীহ করে। কিছুই চালানো হয় না।</p>
+ <input id="iIn" value="alice" aria-label="ইনপুট" spellcheck="false">
+ <div class="bar2"><button class="btn" type="button" data-inj="alice">alice</button><button class="btn" type="button" data-inj="' OR '1'='1">' OR '1'='1</button><button class="btn" type="button" data-inj="<b>হ্যালো</b>">&lt;b&gt;হ্যালো&lt;/b&gt;</button><button class="btn" type="button" data-inj="O'Brien">O'Brien</button></div>
+ <div id="iOut"></div>
+ <p class="note">লক্ষ্য করুন "O'Brien" — আক্রমণ নয়, তবু জোড়া লাগানো কোয়েরি ভাঙে। প্যারামিটারাইজড কোয়েরি নিরাপত্তা আর সঠিকতা দুটোই দেয়।</p>
+</div></section>
+
+<section class="band" id="http"><div class="wrap">
+ <h2>HTTP, কুকি ও সেশন — যা জানতেই হবে</h2>
+ <div class="grid">
+  <div class="box"><h3>অনুরোধের গঠন</h3><pre class="mono">POST /api/login HTTP/1.1
+Host: shop.example.com
+Content-Type: application/json
+Cookie: __Host-session=…
+Origin: https://shop.example.com
+
+{"email":"alice@x.com","password":"…"}</pre><p>মেথড + পথ + হেডার + বডি। Burp-এ ঠিক এটাই দেখবেন ও বদলাবেন।</p></div>
+  <div class="box"><h3>সেশন কীভাবে কাজ করে</h3><ol><li>লগইন সফল → সার্ভার একটা লম্বা র‍্যান্ডম সেশন ID বানায়</li><li>কুকিতে পাঠায় (HttpOnly — JavaScript পড়তে পারে না)</li><li>প্রতিটা অনুরোধে ব্রাউজার কুকি ফেরত দেয়</li><li>লগআউটে সার্ভার সেশন মুছে ফেলে</li></ol><p>কুকি চুরি = লগইন চুরি। তাই Secure, HttpOnly, SameSite।</p></div>
+  <div class="box"><h3>Same-Origin ও CORS</h3><p>ব্রাউজার এক সাইটের JavaScript-কে অন্য সাইটের ডেটা পড়তে দেয় না (Same-Origin Policy)। CORS দিয়ে সার্ভার নির্দিষ্ট সাইটকে অনুমতি দেয়। <code>Access-Control-Allow-Origin: *</code> সাথে credentials — বিপজ্জনক ভুল।</p></div>
+  <div class="box"><h3>JWT</h3><p>সই করা টোকেন: header.payload.signature। payload এনক্রিপ্টেড নয় — শুধু base64, যে কেউ পড়তে পারে; গোপন কিছু রাখবেন না। সার্ভারে সবসময় সই ও মেয়াদ যাচাই, <code>alg: none</code> প্রত্যাখ্যান।</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="burp"><div class="wrap">
+ <h2>Burp Suite + Juice Shop ল্যাব</h2>
+ <div class="grid">
+  <div class="box"><h3>১. লক্ষ্য চালু (নিজের মেশিনে)</h3><pre class="mono">docker run -d -p 127.0.0.1:3000:3000 bkimminich/juice-shop
+docker run -d -p 127.0.0.1:8080:80 vulnerables/web-dvwa</pre><p><code>127.0.0.1</code>-এ বাঁধা — নেটওয়ার্কের অন্য কেউ পাবে না। Juice Shop-এ শতাধিক চ্যালেঞ্জ আর স্কোরবোর্ড আছে।</p></div>
+  <div class="box"><h3>২. Burp Community সেটআপ</h3><ol><li>PortSwigger থেকে Burp Suite Community (ফ্রি)</li><li>Proxy → Open Browser (Burp-এর নিজস্ব Chromium, সার্টিফিকেট আগে থেকে সেট)</li><li>http://localhost:3000 খুলুন, HTTP history-তে সব অনুরোধ দেখুন</li><li>বিকল্প: OWASP ZAP (ওপেন-সোর্স)</li></ol></div>
+  <div class="box"><h3>৩. মূল টুলগুলো</h3><ul><li><b>Proxy / HTTP history</b> — সব অনুরোধ দেখা ও আটকানো</li><li><b>Repeater</b> — একটা অনুরোধ বদলে বারবার পাঠানো (IDOR, প্যারামিটার পরীক্ষা)</li><li><b>Intruder</b> — স্বয়ংক্রিয় ভিন্নতা (Community-তে ধীর)</li><li><b>Decoder</b> — base64/URL এনকোড বোঝা</li><li><b>Comparer</b> — দুই উত্তরের পার্থক্য</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="api"><div class="wrap">
+ <h2>API সিকিউরিটি</h2>
+ <p class="lede">মোবাইল অ্যাপ আর আধুনিক ওয়েবসাইট আসলে API-র সাথে কথা বলে — আর API-তে UI-র লুকানো সুরক্ষা থাকে না। OWASP API Security Top 10-এর শীর্ষ ঝুঁকিগুলো:</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>ঝুঁকি</th><th>মানে</th><th>প্রতিরোধ</th></tr></thead><tbody>
+  <tr><td>BOLA (অবজেক্ট লেভেল অনুমতি)</td><td>ID বদলে অন্যের রেকর্ড (IDOR-এর API রূপ)</td><td>প্রতিটা অবজেক্টে মালিকানা যাচাই</td></tr>
+  <tr><td>Broken Authentication</td><td>দুর্বল টোকেন, রেট লিমিট নেই</td><td>প্রমাণিত অথ লাইব্রেরি, OAuth2/OIDC সঠিকভাবে</td></tr>
+  <tr><td>অবজেক্ট প্রপার্টি লেভেল অনুমতি</td><td>উত্তরে বেশি তথ্য, বা "role":"admin" পাঠিয়ে বদলানো (mass assignment)</td><td>অনুমোদিত ঘরের সাদা তালিকা</td></tr>
+  <tr><td>Unrestricted Resource Consumption</td><td>সীমাহীন অনুরোধ/বড় আপলোড</td><td>রেট লিমিট, পেজিনেশন, সাইজ সীমা</td></tr>
+  <tr><td>Function Level Authorization</td><td>সাধারণ ইউজার অ্যাডমিন এন্ডপয়েন্ট ডাকে</td><td>ভূমিকাভিত্তিক যাচাই প্রতিটা ফাংশনে</td></tr>
+  <tr><td>SSRF</td><td>সার্ভারকে দিয়ে ভেতরের ঠিকানায় (যেমন ক্লাউড মেটাডেটা) অনুরোধ</td><td>URL সাদা তালিকা, ভেতরের রেঞ্জ নিষেধ, IMDSv2</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="check"><div class="wrap">
+ <h2>নিরাপদ কোডিং চেকলিস্ট</h2>
+ <div class="grid">
+  <div class="box"><h3>ইনপুট ও আউটপুট</h3><ul><li>সার্ভারে যাচাই (ক্লায়েন্টের যাচাই শুধু সুবিধার জন্য)</li><li>প্যারামিটারাইজড কোয়েরি/ORM</li><li>প্রসঙ্গ অনুযায়ী আউটপুট এনকোডিং</li><li>ফাইল আপলোডে ধরন, সাইজ, নাম যাচাই; ওয়েব ফোল্ডারের বাইরে রাখা</li></ul></div>
+  <div class="box"><h3>পরিচয় ও অনুমতি</h3><ul><li>MFA, ফাঁস হওয়া পাসওয়ার্ড নিষেধ</li><li>Argon2id/bcrypt</li><li>প্রতিটা এন্ডপয়েন্টে অনুমতি যাচাই, ডিফল্টে নিষেধ</li><li>নিরাপদ কুকি, লগইনে নতুন সেশন</li></ul></div>
+  <div class="box"><h3>প্রক্রিয়া</h3><ul><li>গোপন চাবি কোডে নয় (.env Git-এ নয়, সিক্রেট ম্যানেজার)</li><li>নির্ভরতা স্ক্যান ও আপডেট</li><li>SAST (Semgrep), DAST (ZAP) CI-তে</li><li>নিরাপত্তা হেডার, HTTPS সর্বত্র</li><li>নিরাপত্তা ঘটনার লগ ও অ্যালার্ট</li><li>কোড রিভিউতে নিরাপত্তা প্রশ্ন</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="labs"><div class="wrap">
+ <h2>ল্যাব ও প্রজেক্ট</h2>
+ <div id="labList"></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>প্রজেক্ট ১: Juice Shop পেনটেস্ট রিপোর্ট</h3><p>অন্তত ১০টা চ্যালেঞ্জ সমাধান করে প্রতিটাকে OWASP ক্যাটাগরিতে ম্যাপ করুন, মডিউল ৭-এর টেমপ্লেটে CVSS সহ রিপোর্ট।</p></div>
+  <div class="box"><h3>প্রজেক্ট ২: নিজের ছোট অ্যাপ — আগে দুর্বল, পরে নিরাপদ</h3><p>Flask/Express-এ একটা নোট অ্যাপ: ইচ্ছা করে IDOR, SQLi, XSS রাখুন, নিজে খুঁজে বের করুন, তারপর ঠিক করে "আগে/পরে" কোড GitHub-এ।</p></div>
+  <div class="box"><h3>প্রজেক্ট ৩: CI-তে নিরাপত্তা</h3><p>GitHub Actions-এ npm audit/pip-audit, Semgrep, আর ZAP baseline scan — প্রতিটা push-এ রিপোর্ট।</p></div>
+ </div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৮। শুধু নিজের অ্যাপ, ইচ্ছাকৃত দুর্বল ল্যাব বা অনুমোদিত বাগ বাউন্টি স্কোপে পরীক্ষা করুন।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+const L=[
+['১. ল্যাব চালু ও ট্রাফিক দেখা','Juice Shop ও Burp চালু করে লগইন, সার্চ, বাস্কেটে যোগ — প্রতিটা অনুরোধ HTTP history-তে খুঁজে পড়ুন: মেথড, হেডার, কুকি, JSON।','docker run -d -p 127.0.0.1:3000:3000 bkimminich/juice-shop\n# Burp → Proxy → Open Browser → http://localhost:3000'],
+['২. নিজের সাইটের হেডার অডিট','নিজের বা নিজের প্রতিষ্ঠানের (অনুমতিসহ) সাইটের হেডার ওপরের চেকারে দিন; nginx-এ ঠিক করে আবার মিলিয়ে দেখুন।','curl -sI https://example.com\n# nginx server ব্লকে add_header লাইনগুলো, তারপর\nsudo nginx -t && sudo systemctl reload nginx'],
+['৩. PortSwigger Academy: Access control','"Access control vulnerabilities" টপিকের Apprentice ল্যাবগুলো — IDOR, অ্যাডমিন পাতা খোঁজা।','# portswigger.net/web-security/access-control'],
+['৪. PortSwigger: SQL injection','Apprentice লেভেলের SQLi ল্যাব — কেন কাজ করে বুঝুন, তারপর প্যারামিটারাইজড কোডে কেন করে না।','# portswigger.net/web-security/sql-injection'],
+['৫. PortSwigger: XSS','Reflected ও Stored XSS-এর Apprentice ল্যাব; CSP কীভাবে বাধা দেয় পড়ুন।','# portswigger.net/web-security/cross-site-scripting'],
+['৬. নির্ভরতা অডিট','নিজের যেকোনো Node/Python প্রজেক্টে দুর্বল প্যাকেজ খুঁজুন ও আপডেট করুন।','npm audit\nnpm audit fix\npip install pip-audit && pip-audit'],
+['৭. ZAP baseline স্ক্যান','নিজের লোকাল অ্যাপে ZAP-এর স্বয়ংক্রিয় পরীক্ষা; ফলাফল ওপরের OWASP ক্যাটাগরিতে ভাগ করুন।','docker run --rm -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://host.docker.internal:3000'],
+['৮. পাসওয়ার্ড হ্যাশ বদল','একটা ছোট অ্যাপে MD5 থেকে Argon2id-এ মাইগ্রেশন — পুরনো ইউজারদের পরের লগইনে নতুন হ্যাশ।','pip install argon2-cffi']];
+document.getElementById('labList').innerHTML=L.map(l=>`<details class="acc"><summary><b>${UI.esc(l[0])}</b></summary><div class="in"><p>${UI.esc(l[1])}</p>${c(l[2])}</div></details>`).join('');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
