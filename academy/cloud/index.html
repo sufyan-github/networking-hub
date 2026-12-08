@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ক্লাউড নেটওয়ার্কিং — VPC, NAT, VPN, Security Group</title>
+<meta name="claude:search" content="A Bengali cloud networking module centred on AWS VPC with Azure and Google Cloud equivalents. A 3D two-AZ VPC animates an internet request through the internet gateway, load balancer, app and database tiers, private egress through NAT and a free S3 gateway endpoint, a site-to-site VPN with BGP from an office, and scanning, misconfiguration and logging. It includes a VPC CIDR planner with overlap checks, a security group versus network ACL simulator with flow-log output, shared responsibility and IAM, cost traps with current prices, Terraform code, hybrid connectivity and safe hands-on labs.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a cloud network architect translating on-prem instincts — "a subnet is still a subnet, but the router is invisible and every hour costs money".
+   IDEA: the VPC is a data centre drawn in software; route tables, SGs and NACLs are the cables and ACLs you already know.
+   PICTURE: 3D two-AZ VPC — green public subnets, blue private subnets, IGW, NAT, ALB, app, database, S3 endpoint, VPN to an office.
+   COLOUR and TYPE: cable-blue field, public green, private blue, NAT gold, VPN violet, attack red; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench → building blocks and AWS/Azure/GCP map → CIDR planner → SG vs NACL simulator → security and IAM → costs → Terraform → hybrid → labs. */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.form{display:grid;gap:10px}.form label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.form input[type=text],.form select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px "JetBrains Mono",monospace;background:var(--bg);color:var(--ink);width:100%}
+.form select{font-family:"Hind Siliguri",sans-serif}
+.form label.ck,.ck{display:flex;gap:10px;align-items:flex-start;font-weight:500;cursor:pointer;line-height:1.5}
+.ck input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:#5aa800}
+p.bad{color:var(--bad);font-weight:600}.sm{font-size:14px;color:var(--mut)}
+.verdict{font:700 22px "Baloo Da 2",sans-serif;margin:0 0 8px}.verdict.ok{color:#5aa800}.verdict.bad{color:var(--bad)}
+.trace{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.trace li{border-inline-start:4px solid;padding:8px 12px;border-radius:0 10px 10px 0;background:var(--card);display:grid;gap:2px}
+.trace li.ok{border-color:#5aa800}.trace li.bad{border-color:var(--bad)}.trace span{font-size:15px}
+.mono{margin:0;font:12.5px/1.5 "JetBrains Mono",monospace;background:var(--code);color:#d6ecf5;border-radius:8px;padding:10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.rt{font:13px/1.6 "JetBrains Mono",monospace}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ১১ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>ক্লাউড নেটওয়ার্কিং</h1>
+ <p class="lede">ক্লাউডেও সাবনেট, রাউটিং, NAT, ACL, VPN — CCNA-তে যা শিখেছেন সবই আছে, শুধু রাউটার আর সুইচ চোখে দেখা যায় না, আর প্রতিটা জিনিসের ঘণ্টাপ্রতি দাম আছে। AWS VPC-র ভেতরে প্যাকেট কীভাবে চলে 3D-তে দেখুন, তারপর নিজে পরিকল্পনা ও পরীক্ষা করুন।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="AWS VPC-র 3D দৃশ্য: দুই AZ, পাবলিক ও প্রাইভেট সাবনেট"><span class="hint">সবুজ = পাবলিক সাবনেট · নীল = প্রাইভেট · টেনে ঘোরান</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel"><label for="scPick">দৃশ্য</label><select id="scPick"></select><div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div></aside>
+ </div>
+</div></header>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#blocks">মূল উপাদান</a><a href="#map">AWS · Azure · GCP</a><a href="#planner">CIDR প্ল্যানার</a><a href="#sim">SG বনাম NACL</a><a href="#secure">নিরাপত্তা ও IAM</a><a href="#cost">খরচের ফাঁদ</a><a href="#iac">Terraform</a><a href="#hybrid">হাইব্রিড</a><a href="#labs">ল্যাব</a></div></nav>
+
+<section class="band alt" id="blocks"><div class="wrap">
+ <h2>মূল উপাদান: অন-প্রেমের সাথে মিলিয়ে</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>ক্লাউডে (AWS)</th><th>অন-প্রেমে যার মতো</th><th>যা মনে রাখবেন</th></tr></thead><tbody>
+  <tr><td><b>Region / AZ</b></td><td>শহর / আলাদা ডাটা সেন্টার ভবন</td><td>একটা AZ পুরো বন্ধ হতে পারে — গুরুত্বপূর্ণ সবকিছু অন্তত দুই AZ-এ। কাছের রিজিয়ন: ap-south-1 (মুম্বাই), ap-southeast-1 (সিঙ্গাপুর)।</td></tr>
+  <tr><td><b>VPC</b></td><td>পুরো ক্যাম্পাসের প্রাইভেট নেটওয়ার্ক</td><td>একটা রিজিয়নে, একটা CIDR (/16–/28), পরে অতিরিক্ত CIDR যোগ করা যায়।</td></tr>
+  <tr><td><b>Subnet</b></td><td>VLAN / সাবনেট</td><td>একটা AZ-এর ভেতরে। "পাবলিক" বা "প্রাইভেট" ঠিক হয় শুধু রাউট টেবিল দিয়ে। প্রতি সাবনেটে ৫টা ঠিকানা সংরক্ষিত।</td></tr>
+  <tr><td><b>Route table</b></td><td>রাউটারের রাউটিং টেবিল</td><td>অদৃশ্য রাউটার সব সাবনেটকে যুক্ত করে (<code>local</code>)। সবচেয়ে নির্দিষ্ট রাউট জেতে — চেনা longest prefix match।</td></tr>
+  <tr><td><b>Internet Gateway</b></td><td>এজ রাউটার + পাবলিক IP-র ১:১ NAT</td><td>বিনামূল্যে, স্বয়ংক্রিয়ভাবে উচ্চ-প্রাপ্যতা।</td></tr>
+  <tr><td><b>NAT Gateway</b></td><td>PAT (overload)</td><td>প্রাইভেট সার্ভার বাইরে যায়, বাইরে থেকে ভেতরে নয়। ঘণ্টা ও GB প্রতি চার্জ।</td></tr>
+  <tr><td><b>Security Group</b></td><td>হোস্টের ফায়ারওয়াল / স্টেটফুল ACL</td><td>ইন্টারফেসে বসে, শুধু allow, stateful, অন্য SG-কে উৎস হিসেবে দেওয়া যায়।</td></tr>
+  <tr><td><b>Network ACL</b></td><td>রাউটার ইন্টারফেসে স্ট্যান্ডার্ড/এক্সটেন্ডেড ACL</td><td>সাবনেটে বসে, allow ও deny, নম্বর অনুযায়ী প্রথম মিল, stateless — ফেরতের জন্য ephemeral পোর্ট খুলতে হয়।</td></tr>
+  <tr><td><b>VPC Peering / Transit Gateway</b></td><td>দুই সাইটের সরাসরি লিংক / কোর রাউটার (হাব)</td><td>পিয়ারিং transitive নয় (A–B, B–C মানে A–C নয়)। অনেক VPC হলে TGW।</td></tr>
+  <tr><td><b>VPC Endpoint</b></td><td>সার্ভিসের সাথে প্রাইভেট লিংক</td><td>Gateway (S3, DynamoDB) বিনামূল্যে; Interface (PrivateLink) ঘণ্টাপ্রতি।</td></tr>
+  <tr><td><b>Site-to-Site VPN / Direct Connect</b></td><td>IPsec টানেল / লিজড লাইন বা MPLS</td><td>VPN-এ দুইটা টানেল, BGP বা স্ট্যাটিক।</td></tr>
+  <tr><td><b>Route 53</b></td><td>DNS সার্ভার</td><td>পাবলিক ও প্রাইভেট হোস্টেড জোন; হাইব্রিডে Resolver endpoint।</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band" id="map"><div class="wrap">
+ <h2>AWS · Azure · Google Cloud: একই ধারণা, ভিন্ন নাম</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>ধারণা</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead><tbody>
+  <tr><td>প্রাইভেট নেটওয়ার্ক</td><td>VPC (রিজিয়নাল)</td><td>Virtual Network (VNet)</td><td>VPC (<b>গ্লোবাল</b>, সাবনেট রিজিয়নাল)</td></tr>
+  <tr><td>সাবনেটের পরিধি</td><td>একটা AZ</td><td>পুরো রিজিয়ন (AZ জুড়ে)</td><td>পুরো রিজিয়ন</td></tr>
+  <tr><td>সংরক্ষিত ঠিকানা</td><td>৫টা</td><td>৫টা</td><td>৪টা</td></tr>
+  <tr><td>ইন্সট্যান্স ফায়ারওয়াল</td><td>Security Group (শুধু allow)</td><td>NSG (allow + deny, priority)</td><td>VPC firewall rules / policies (allow + deny, priority)</td></tr>
+  <tr><td>সাবনেট ACL</td><td>Network ACL</td><td>NSG সাবনেটেও লাগানো যায়</td><td>আলাদা কিছু নেই (hierarchical policy)</td></tr>
+  <tr><td>আউটবাউন্ড NAT</td><td>NAT Gateway</td><td>NAT Gateway (ডিফল্ট আউটবাউন্ড অ্যাক্সেস তুলে নেওয়া হচ্ছে — স্পষ্টভাবে দিন)</td><td>Cloud NAT</td></tr>
+  <tr><td>হাব / অনেক নেটওয়ার্ক</td><td>Transit Gateway, Cloud WAN</td><td>Hub-spoke পিয়ারিং, Virtual WAN</td><td>Network Connectivity Center</td></tr>
+  <tr><td>VPN</td><td>Site-to-Site VPN</td><td>VPN Gateway</td><td>Cloud VPN (HA VPN)</td></tr>
+  <tr><td>ব্যক্তিগত লিংক</td><td>Direct Connect</td><td>ExpressRoute</td><td>Cloud Interconnect</td></tr>
+  <tr><td>সার্ভিসে প্রাইভেট প্রবেশ</td><td>PrivateLink / VPC Endpoint</td><td>Private Endpoint / Private Link</td><td>Private Service Connect</td></tr>
+  <tr><td>ফ্লো লগ</td><td>VPC Flow Logs</td><td>VNet flow logs (NSG flow logs বিদায় নিচ্ছে)</td><td>VPC Flow Logs</td></tr>
+  <tr><td>ম্যানেজড ফায়ারওয়াল</td><td>AWS Network Firewall</td><td>Azure Firewall</td><td>Cloud NGFW</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="planner"><div class="wrap">
+ <h2>VPC CIDR প্ল্যানার</h2>
+ <p class="lede">ক্লাউড নেটওয়ার্কের সবচেয়ে ব্যয়বহুল ভুল শুরুতেই হয়: ছোট বা অফিসের সাথে মিলে যাওয়া CIDR। পরে বদলানো মানে সব কিছু নতুন করে বানানো। মডিউল ২-এর VLSM এখানে সরাসরি কাজে লাগে।</p>
+ <div class="two">
+  <div class="box form">
+   <label>VPC CIDR<input type="text" id="pVpc" value="10.20.0.0/16" spellcheck="false"></label>
+   <label>প্রতিটা সাবনেটের আকার<select id="pSub"><option value="20">/20 (৪০৯১ হোস্ট)</option><option value="22">/22 (১০১৯ হোস্ট)</option><option value="24" selected>/24 (২৫১ হোস্ট)</option><option value="26">/26 (৫৯ হোস্ট)</option><option value="27">/27 (২৭ হোস্ট)</option></select></label>
+   <label>কয়টা AZ<select id="pAz"><option value="2" selected>২</option><option value="3">৩</option></select></label>
+   <fieldset style="border:0;padding:0;margin:0;display:grid;gap:4px"><legend style="font-weight:600;font-size:15px">স্তর</legend>
+    <label class="ck"><input type="checkbox" id="pt-pub" checked> পাবলিক (ALB, NAT)</label>
+    <label class="ck"><input type="checkbox" id="pt-app" checked> প্রাইভেট অ্যাপ</label>
+    <label class="ck"><input type="checkbox" id="pt-db" checked> প্রাইভেট ডাটাবেস</label>
+   </fieldset>
+   <label>অফিস/অন্য VPC-র CIDR (সংঘর্ষ যাচাই)<input type="text" id="pOn" value="172.16.0.0/16 192.168.1.0/24" spellcheck="false"></label>
+  </div>
+  <div id="pOut" aria-live="polite"></div>
+ </div>
+ <div class="note" style="margin-top:16px"><b>নিয়ম:</b> প্রতিষ্ঠানের সব সাইট ও সব VPC-র জন্য একটা কেন্দ্রীয় IP পরিকল্পনা (IPAM) রাখুন। 10.0.0.0/16 সবাই ডিফল্টে নেয় — তাই সেটা এড়িয়ে চলুন, অধিগ্রহণ বা পার্টনার সংযোগে সংঘর্ষ কমবে। Kubernetes (EKS) পডও VPC-র IP খায় — বড় করে পরিকল্পনা।</div>
+</div></section>
+
+<section class="band" id="sim"><div class="wrap">
+ <h2>Security Group বনাম Network ACL সিমুলেটর</h2>
+ <p class="lede">একটা সংযোগ বেছে নিন, তারপর ভুলগুলো চালু-বন্ধ করে দেখুন কোন স্তরে আটকায় বা ছাড়ে। ক্রম: রাউটিং → সাবনেটের NACL (ঢোকা) → ইন্টারফেসের SG → সার্ভার → NACL (ফেরত)।</p>
+ <div class="two">
+  <div class="box form">
+   <label>উৎস<select id="sSrc"><option value="user">ইন্টারনেট ইউজার (203.0.113.50)</option><option value="atk">আক্রমণকারী (192.0.2.66)</option><option value="alb">ALB, sg-alb (10.0.0.20)</option><option value="office">অফিস VPN অ্যাডমিন (172.16.5.10)</option></select></label>
+   <label>পোর্ট<select id="sPort"><option value="443">443 (HTTPS)</option><option value="22">22 (SSH)</option><option value="8080">8080 (অ্যাপ)</option></select></label>
+   <label>গন্তব্য<select id="sTgt"><option value="alb">ALB (পাবলিক সাবনেট)</option><option value="app">অ্যাপ সার্ভার</option></select></label>
+   <fieldset style="border:0;padding:0;margin:0;display:grid;gap:4px"><legend style="font-weight:600;font-size:15px">পরিবর্তন / ভুল</legend>
+    <label class="ck"><input type="checkbox" id="t1"> NACL-এ 192.0.2.0/24 DENY (নিয়ম ৯০)</label>
+    <label class="ck"><input type="checkbox" id="t2"> পাবলিক NACL থেকে ফেরতের ephemeral নিয়ম মুছে ফেলা</label>
+    <label class="ck"><input type="checkbox" id="t3"> অ্যাপ SG-তে SSH 0.0.0.0/0 (ভুল)</label>
+    <label class="ck"><input type="checkbox" id="t4"> অ্যাপ সার্ভার পাবলিক সাবনেটে, পাবলিক IP সহ (ভুল)</label>
+    <label class="ck"><input type="checkbox" id="t5"> ডিফল্ট NACL (সব allow — বাস্তবে সবচেয়ে সাধারণ)</label>
+   </fieldset>
+  </div>
+  <div id="simOut" aria-live="polite"></div>
+ </div>
+ <details class="acc" style="margin-top:16px"><summary><b>নিয়মের তালিকা দেখুন</b></summary><div class="in"><div class="grid">
+  <div class="box rt"><b>sg-alb</b><br>IN 443 from 0.0.0.0/0<br><br><b>sg-app</b><br>IN 8080 from sg-alb<br>IN 22 from 172.16.0.0/12</div>
+  <div class="box rt"><b>পাবলিক NACL ইনবাউন্ড</b><br>100 ALLOW TCP 443 0.0.0.0/0<br>110 ALLOW TCP 1024-65535 0.0.0.0/0<br>120 ALLOW TCP 22 172.16.0.0/12<br>* DENY<br><b>আউটবাউন্ড</b><br>100 ALLOW TCP 1024-65535 0.0.0.0/0<br>110 ALLOW TCP 8080 10.0.0.0/16<br>* DENY</div>
+  <div class="box rt"><b>প্রাইভেট NACL ইনবাউন্ড</b><br>100 ALLOW TCP 8080 10.0.0.0/16<br>110 ALLOW TCP 22 172.16.0.0/12<br>120 ALLOW TCP 1024-65535 0.0.0.0/0<br>* DENY<br><b>আউটবাউন্ড</b><br>100 ALLOW TCP 1024-65535 0.0.0.0/0<br>110 ALLOW TCP 443 0.0.0.0/0<br>* DENY</div>
+ </div><p class="sm">বাস্তবে বেশিরভাগ দল NACL ডিফল্ট (সব allow) রেখে SG দিয়েই নিয়ন্ত্রণ করে; NACL ব্যবহার হয় মোটা দাগের নিষেধে (কোনো IP রেঞ্জ ব্লক, সাবনেট আলাদা রাখা)।</p></div></details>
+</div></section>
+
+<section class="band alt" id="secure"><div class="wrap">
+ <h2>নিরাপত্তা ও IAM</h2>
+ <div class="grid">
+  <div class="box"><h3>Shared responsibility</h3><p>AWS দেখে ক্লাউড <b>নিজের</b> নিরাপত্তা (ডাটা সেন্টার, হার্ডওয়্যার, হাইপারভাইজার)। আপনি দেখেন ক্লাউডের <b>ভেতরের</b> নিরাপত্তা: SG, NACL, OS প্যাচ, IAM, এনক্রিপশন, ডাটা। বেশিরভাগ ক্লাউড ফাঁস হয় দ্বিতীয় অংশের ভুলে।</p></div>
+  <div class="box"><h3>IAM মূলনীতি</h3><ul><li>Root অ্যাকাউন্টে MFA, তারপর দৈনন্দিন কাজে কখনো নয়</li><li>মানুষ: IAM Identity Center (SSO) দিয়ে, স্থায়ী অ্যাক্সেস কী নয়</li><li>সার্ভার/অ্যাপ: IAM Role (কী কোডে নয়)</li><li>ন্যূনতম অনুমতি; "*" সন্দেহজনক</li><li>প্রতিষ্ঠানে: Organizations + SCP দিয়ে বিপজ্জনক কাজ নিষেধ</li></ul></div>
+  <div class="box"><h3>সবচেয়ে প্রচলিত ভুল</h3><ul><li>SG-তে 22/3389 0.0.0.0/0</li><li>পাবলিক S3 বাকেট (Block Public Access চালু রাখুন)</li><li>GitHub-এ অ্যাক্সেস কী — বট কয়েক মিনিটে খুঁজে পায়</li><li>IMDSv1 চালু (SSRF দিয়ে রোলের চাবি চুরি) — IMDSv2 বাধ্যতামূলক</li><li>লগ বন্ধ, বাজেট অ্যালার্ট নেই</li></ul></div>
+  <div class="box"><h3>দেখার চোখ</h3><ul><li><b>CloudTrail</b> — কে কোন API কল করল</li><li><b>VPC Flow Logs</b> — কোন সংযোগ ACCEPT/REJECT</li><li><b>GuardDuty</b> — হুমকি শনাক্তকরণ (অস্বাভাবিক API, ক্রিপ্টো-মাইনিং, স্ক্যান)</li><li><b>Config / Security Hub</b> — কনফিগ নিয়ম ভঙ্গ</li><li>সব লগ আলাদা "লগ আর্কাইভ" অ্যাকাউন্টে, মডিউল ৯-এর SIEM-এ পাঠানো যায়</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap">
+ <h2>খরচের ফাঁদ</h2>
+ <p class="lede">শেখার সময় সবচেয়ে বড় ভয় বিল। দাম রিজিয়নভেদে আলাদা ও বদলায় — নিচের সংখ্যা us-east-1-এর উদাহরণ, কাজের আগে AWS-এর pricing পাতা দেখুন। মাস ≈ ৭৩০ ঘণ্টা।</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>জিনিস</th><th>চার্জ</th><th>মাসে আনুমানিক</th><th>বাঁচার উপায়</th></tr></thead><tbody>
+  <tr><td>NAT Gateway</td><td>$0.045/ঘণ্টা + $0.045/GB</td><td>~$৩৩ + ডাটা</td><td>ল্যাবে বাদ দিন বা কাজ শেষে মুছুন; S3-র জন্য Gateway endpoint</td></tr>
+  <tr><td>পাবলিক IPv4 (প্রতিটা)</td><td>$0.005/ঘণ্টা, ব্যবহৃত বা অলস</td><td>~$৩.৬০</td><td>অপ্রয়োজনীয় Elastic IP ছেড়ে দিন; IPv6 বিবেচনা</td></tr>
+  <tr><td>Site-to-Site VPN</td><td>$0.05/ঘণ্টা প্রতি সংযোগ</td><td>~$৩৬.৫০</td><td>ল্যাবে ১–২ ঘণ্টা চালিয়ে মুছে ফেলুন</td></tr>
+  <tr><td>ইন্টারনেটে ডাটা যাওয়া</td><td>প্রতি মাসে প্রথম ১০০ GB ফ্রি, তারপর ~$0.09/GB</td><td>ব্যবহার অনুযায়ী</td><td>CDN (CloudFront), কম্প্রেশন</td></tr>
+  <tr><td>AZ পার হওয়া ট্রাফিক</td><td>দুই দিকে GB-প্রতি চার্জ</td><td>ব্যবহার অনুযায়ী</td><td>প্রতি AZ-এ NAT; একই AZ-এ চ্যাটি সার্ভিস</td></tr>
+  <tr><td>Interface endpoint</td><td>প্রতি AZ ঘণ্টাপ্রতি + GB</td><td>প্রতিটা ~$৭+ প্রতি AZ</td><td>যেটা দরকার শুধু সেটা</td></tr>
+ </tbody></table></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>নতুন AWS অ্যাকাউন্ট (জুলাই ২০২৫ থেকে)</h3><p>পুরনো "১২ মাস ফ্রি" এর বদলে: সাইনআপে $১০০ ক্রেডিট, কিছু সার্ভিস চেষ্টা করলে আরও $১০০ পর্যন্ত। <b>Free plan</b> ৬ মাস বা ক্রেডিট শেষ হওয়া পর্যন্ত — কোনো চার্জ হয় না, কিছু দামি সার্ভিস বন্ধ থাকে। Paid plan-এ ক্রেডিট শেষ হলে স্বাভাবিক বিল।</p></div>
+  <div class="box"><h3>অন্য ক্লাউড</h3><p>Azure ও Google Cloud-ও নতুন অ্যাকাউন্টে সীমিত সময়ের ক্রেডিট দেয় (Azure ৩০ দিনে $২০০, Google ৯০ দিনে $৩০০ — সাইনআপের সময় শর্ত মিলিয়ে নিন)। Oracle Cloud-এর Always Free-তে ছোট VM পাওয়া যায়।</p></div>
+  <div class="box"><h3>প্রথম দিনেই</h3><ol><li>Root-এ MFA</li><li>AWS Budgets-এ $১–৫ অ্যালার্ট ইমেইলসহ</li><li>Billing → Free Tier usage নিয়মিত দেখা</li><li>প্রতিটা ল্যাব শেষে <code>terraform destroy</code> বা হাতে মোছা, তারপর VPC, EIP, NAT, VPN তালিকা খালি কিনা দেখা</li></ol></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="iac"><div class="wrap">
+ <h2>Terraform: নেটওয়ার্ক কোডে</h2>
+ <p class="lede">কনসোলে ক্লিক করে শেখা ভালো, কিন্তু কাজে নেটওয়ার্ক কোডে লেখা হয় — রিভিউ করা যায়, Git-এ ইতিহাস থাকে, এক কমান্ডে মোছা যায় (ল্যাবে বিল বাঁচানোর সেরা উপায়)। নিচের কোড NAT ছাড়া — তাই প্রায় বিনামূল্যে।</p>
+ <div id="tfCode"></div>
+ <div id="tfRun"></div>
+</div></section>
+
+<section class="band" id="hybrid"><div class="wrap">
+ <h2>হাইব্রিড: অফিস ও ক্লাউড একসাথে</h2>
+ <div class="grid">
+  <div class="box"><h3>Site-to-Site VPN চেকলিস্ট</h3><ul><li>CIDR সংঘর্ষ নেই (প্ল্যানার)</li><li>অফিসের পাবলিক IP স্থির (Customer Gateway)</li><li>দুই টানেলই UP, BGP হলে দুটোতে সেশন</li><li>VPC রাউট টেবিলে route propagation বা স্ট্যাটিক রাউট</li><li>SG-তে অফিসের রেঞ্জ শুধু দরকারি পোর্টে</li><li>অফিস ফায়ারওয়ালে UDP 500/4500 ও ESP</li><li>DNS: অফিস থেকে প্রাইভেট জোন রেজলভ করতে Route 53 Resolver inbound endpoint</li></ul></div>
+  <div class="box"><h3>অফিস রাউটারের দিক (Cisco IOS, সংক্ষেপে)</h3><div data-code="ios"></div><p class="sm">সম্পূর্ণ কনফিগ (PSK, টানেলের ঠিকানা, BGP ASN সহ) AWS কনসোল → VPN connection → Download configuration থেকে নামান। এখানে শুধু কাঠামো।</p></div>
+  <div class="box"><h3>সমস্যা সমাধান</h3><ul><li><b>টানেল DOWN</b>: PSK, IKE ভার্সন, অফিসের পাবলিক IP বদলেছে কিনা, UDP 500/4500 খোলা কিনা</li><li><b>টানেল UP, ping যায় না</b>: VPC রাউট টেবিল, SG, NACL, অফিসের রাউট ও NAT exemption</li><li><b>একদিকে যায়, অন্যদিকে না</b>: অপ্রতিসম রাউটিং — দুই টানেলে ভিন্ন পথ</li><li><b>বড় ফাইল আটকে যায়</b>: MTU/MSS — টানেল ইন্টারফেসে <code>ip tcp adjust-mss 1379</code></li><li>প্রমাণ: VPC Flow Logs-এ REJECT খুঁজুন</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="labs"><div class="wrap">
+ <h2>ল্যাব ও প্রজেক্ট</h2>
+ <div id="labList"></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>প্রজেক্ট ১: দুই-স্তরের ওয়েব অ্যাপ</h3><p>Terraform দিয়ে VPC (২ AZ), ALB, প্রাইভেট সাবনেটে দুইটা ছোট সার্ভার (Session Manager দিয়ে প্রবেশ, SSH খোলা নয়), SG রেফারেন্সিং, Flow Logs। আর্কিটেকচার ডায়াগ্রাম ও খরচের হিসাবসহ README, শেষে destroy।</p></div>
+  <div class="box"><h3>প্রজেক্ট ২: হোম ল্যাব ↔ AWS VPN</h3><p>মডিউল ৫-এর CML/GNS3 ল্যাবের একটা রাউটার (বা strongSwan VM) থেকে AWS-এ Site-to-Site VPN, BGP দিয়ে রাউট বিনিময়। ১–২ ঘণ্টায় শেষ করে সব মুছে ফেলুন; স্ক্রিনশট ও কনফিগ GitHub-এ (PSK বাদে)।</p></div>
+  <div class="box"><h3>প্রজেক্ট ৩: ক্লাউড নিরাপত্তা অডিট</h3><p>নিজের ল্যাব অ্যাকাউন্টে Prowler (ওপেন সোর্স) চালিয়ে ঝুঁকির তালিকা, প্রতিটা ঠিক করে আবার চালান — আগে/পরে রিপোর্ট।</p></div>
+ </div>
+ <div class="box" style="margin-top:16px"><h3>সার্টিফিকেশন পথ</h3><p>শুরু: AWS Cloud Practitioner বা Azure AZ-900 → মাঝারি: AWS Solutions Architect – Associate, Azure AZ-104 → নেটওয়ার্ক বিশেষজ্ঞ: AWS Advanced Networking – Specialty, Azure AZ-700, Google Professional Cloud Network Engineer। CCNA/CCNP-এর জ্ঞান এখানে বড় সুবিধা।</p></div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ১১। দাম ও ফ্রি টিয়ারের শর্ত বদলায় — যেকোনো রিসোর্স চালুর আগে সংশ্লিষ্ট ক্লাউডের pricing পাতা দেখুন, আর কাজ শেষে মুছে ফেলুন।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+document.getElementById('tfCode').innerHTML=c(`terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
+
+provider "aws" {
+  region = "ap-south-1" # মুম্বাই
+}
+
+data "aws_availability_zones" "az" {
+  state = "available"
+}
+
+resource "aws_vpc" "lab" {
+  cidr_block           = "10.20.0.0/16"
+  enable_dns_hostnames = true
+  tags = { Name = "lab-vpc" }
+}
+
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.lab.id
+}
+
+resource "aws_subnet" "public" {
+  count                   = 2
+  vpc_id                  = aws_vpc.lab.id
+  cidr_block              = cidrsubnet(aws_vpc.lab.cidr_block, 8, count.index)      # 10.20.0.0/24, 10.20.1.0/24
+  availability_zone       = data.aws_availability_zones.az.names[count.index]
+  map_public_ip_on_launch = true
+  tags = { Name = "public-\${count.index}" }
+}
+
+resource "aws_subnet" "private" {
+  count             = 2
+  vpc_id            = aws_vpc.lab.id
+  cidr_block        = cidrsubnet(aws_vpc.lab.cidr_block, 8, count.index + 10)       # 10.20.10.0/24, 10.20.11.0/24
+  availability_zone = data.aws_availability_zones.az.names[count.index]
+  tags = { Name = "private-\${count.index}" }
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.lab.id
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.igw.id
+  }
+}
+
+resource "aws_route_table_association" "public" {
+  count          = 2
+  subnet_id      = aws_subnet.public[count.index].id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_security_group" "alb" {
+  name   = "sg-alb"
+  vpc_id = aws_vpc.lab.id
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_security_group" "app" {
+  name   = "sg-app"
+  vpc_id = aws_vpc.lab.id
+  ingress {
+    from_port       = 8080
+    to_port         = 8080
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb.id] # SG দিয়ে SG
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id          = aws_vpc.lab.id
+  service_name    = "com.amazonaws.ap-south-1.s3"
+  route_table_ids = [aws_route_table.public.id] # প্রাইভেট রাউট টেবিল থাকলে সেটাও
+}
+
+# NAT Gateway ইচ্ছা করে নেই — ঘণ্টাপ্রতি চার্জ। দরকার হলে aws_eip + aws_nat_gateway,
+# আর প্রাইভেট রাউট টেবিলে 0.0.0.0/0 → nat; কাজ শেষে destroy।`,'hcl');
+document.getElementById('tfRun').innerHTML=c(`terraform init      # প্রোভাইডার নামানো
+terraform fmt       # সাজানো
+terraform plan      # কী তৈরি হবে দেখা — সবসময় পড়ুন
+terraform apply
+terraform state list
+terraform destroy   # ল্যাব শেষে — বিল শূন্য`,'bash');
+document.querySelector('[data-code="ios"]').innerHTML=c(`crypto ikev2 proposal AWS
+ encryption aes-cbc-256
+ integrity sha256
+ group 14
+crypto ikev2 profile AWS-T1
+ match identity remote address <AWS-টানেল১-IP>
+ authentication remote pre-share
+ authentication local pre-share
+ keyring local AWS-KR
+crypto ipsec profile AWS-IPSEC
+ set ikev2-profile AWS-T1
+interface Tunnel1
+ ip address 169.254.10.2 255.255.255.252
+ ip tcp adjust-mss 1379
+ tunnel source GigabitEthernet0/0
+ tunnel destination <AWS-টানেল১-IP>
+ tunnel mode ipsec ipv4
+ tunnel protection ipsec profile AWS-IPSEC
+router bgp 65010
+ neighbor 169.254.10.1 remote-as 64512
+ address-family ipv4
+  network 172.16.0.0 mask 255.255.0.0
+  neighbor 169.254.10.1 activate
+! টানেল ২-এর জন্য একই রকম Tunnel2 ও দ্বিতীয় BGP neighbor`,'cisco');
+const L=[
+['১. অ্যাকাউন্ট নিরাপদ করা (সবার আগে)','Root-এ MFA, Budgets-এ $১ অ্যালার্ট, IAM Identity Center-এ নিজের অ্যাডমিন ইউজার, তারপর root থেকে লগআউট। AWS CLI-তে SSO দিয়ে লগইন।','aws configure sso\naws sts get-caller-identity   # আমি কে'],
+['২. "VPC and more" উইজার্ড দিয়ে দেখা','কনসোল → VPC → Create VPC → VPC and more। ২ AZ, ২ পাবলিক, ২ প্রাইভেট, NAT = None, S3 endpoint = Gateway। প্রিভিউ ডায়াগ্রাম ওপরের 3D-র সাথে মিলিয়ে দেখুন, তৈরি করে প্রতিটা রাউট টেবিল খুলে পড়ুন।','aws ec2 describe-route-tables --filters Name=vpc-id,Values=<vpc-id> \\\n  --query "RouteTables[].Routes[]" --output table'],
+['৩. SG রেফারেন্সিং পরীক্ষা','দুইটা ছোট ইন্সট্যান্স (ফ্রি প্ল্যানের যোগ্য টাইপ): একটা পাবলিকে, একটা প্রাইভেটে। প্রাইভেটের SG-তে শুধু পাবলিকটার SG থেকে ICMP/22। Session Manager দিয়ে ঢুকে ping করে দেখুন, তারপর নিয়ম মুছে আবার।','# Session Manager (SSH পোর্ট ছাড়া)\naws ssm start-session --target <instance-id>'],
+['৪. Flow Logs চালু ও REJECT খোঁজা','VPC-তে Flow Logs → CloudWatch Logs। কিছুক্ষণ পর Logs Insights-এ কোয়েরি চালিয়ে দেখুন কারা ঢোকার চেষ্টা করছে (পাবলিক IP থাকলে কয়েক মিনিটেই স্ক্যান আসে)।','fields @timestamp, srcAddr, dstPort, action\n| filter action = "REJECT"\n| stats count(*) as hits by srcAddr, dstPort\n| sort hits desc\n| limit 20'],
+['৫. Terraform দিয়ে পুরো VPC','ওপরের কোড main.tf-এ রেখে plan → apply → কনসোলে মিলিয়ে দেখা → destroy। তারপর নিজে একটা প্রাইভেট রাউট টেবিল যোগ করে S3 endpoint সেটায় লাগান।','mkdir vpc-lab && cd vpc-lab\n# main.tf লিখুন\nterraform init && terraform plan\nterraform apply\nterraform destroy'],
+['৬. S3 শুধু VPC থেকে','একটা বাকেটের পলিসিতে শর্ত দিন যাতে শুধু আপনার VPC endpoint দিয়ে পড়া যায়; বাসা থেকে ব্রাউজারে চেষ্টা করে "AccessDenied" দেখুন। (নিজেকে লক আউট এড়াতে Deny-তে নিজের অ্যাডমিন রোল বাদ রাখুন।)','"Condition": { "StringNotEquals": { "aws:SourceVpce": "vpce-0abc123" } }'],
+['৭. Site-to-Site VPN (সময় মেপে)','CML/GNS3-এর রাউটার বা strongSwan VM-কে Customer Gateway বানিয়ে VPN তৈরি, কনফিগ নামিয়ে প্রয়োগ, দুই টানেল UP দেখা। ঘণ্টাপ্রতি চার্জ — শেষ হলেই মুছুন।','show crypto ikev2 sa\nshow crypto ipsec sa\nshow ip bgp summary\n# AWS: VPN connection → Tunnel details → Status UP'],
+['৮. পরিষ্কার করা','প্রতিটা ল্যাব শেষে এই তালিকা খালি কিনা দেখুন — একটা ভুলে যাওয়া NAT বা VPN মাসে $৩০+।','aws ec2 describe-nat-gateways --query "NatGateways[?State==\'available\'].NatGatewayId"\naws ec2 describe-addresses --query "Addresses[].PublicIp"\naws ec2 describe-vpn-connections --query "VpnConnections[?State==\'available\'].VpnConnectionId"\naws ec2 describe-instances --query "Reservations[].Instances[?State.Name==\'running\'].InstanceId"']];
+document.getElementById('labList').innerHTML=L.map(l=>`<details class="acc"><summary><b>${UI.esc(l[0])}</b></summary><div class="in"><p>${UI.esc(l[1])}</p>${c(l[2])}</div></details>`).join('');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
