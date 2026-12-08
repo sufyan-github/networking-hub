@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>প্রাইভেসি ও OPSEC — কে কী দেখে, কীভাবে লুকাবেন</title>
+<meta name="claude:search" content="A Bengali privacy and OPSEC module. A 3D path from your laptop through Wi-Fi, ISP, DNS, VPN or Tor nodes to a website, tracker and messenger shows who can see your IP, the domain, the content and your identity under plain HTTP, HTTPS, encrypted DNS, VPN, Tor and end-to-end messaging, with a matching visibility matrix. It includes a personal threat-model builder, a saved privacy checklist, organisational privacy (GDPR principles, classification, minimisation, retention, PII in logs), Bangladesh's Personal Data Protection Act 2026, OPSEC for security professionals and hands-on labs (Wireshark DNS vs DoH, Pi-hole, WireGuard, metadata removal).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a privacy engineer who refuses both paranoia and hand-waving — "who can see what" is a fact you can check.
+   IDEA: every observer on the path sees a different slice; each tool moves trust rather than removing it.
+   PICTURE: 3D path laptop → Wi-Fi → ISP → (VPN | Tor) → internet → site/tracker/messenger; each observer is tagged with what it sees.
+   COLOUR and TYPE: cable-blue field; sees = red, partial = amber, hidden = green; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench → visibility matrix → threat model → checklist → organisational privacy → Bangladesh law → OPSEC → labs. */
+td.mx span{display:inline-block;min-width:64px;text-align:center;font-weight:700;padding:2px 10px;border-radius:999px}
+td.mx .y{color:#fff;background:#c62828}td.mx .p{color:#3a2600;background:#ffb74d}td.mx .n{color:#fff;background:#2e7d32}td.mx .x{color:var(--mut)}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;font-size:16px;cursor:pointer;line-height:1.5}
+.ck input{width:20px;height:20px;flex:none;margin-top:3px;accent-color:#5aa800}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:860px){.two{grid-template-columns:1fr}}
+.recs{margin:0;padding-inline-start:22px;display:grid;gap:8px}
+.recs li{padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.recs li.p1{border-inline-start:5px solid var(--bad)}.recs li.p2{border-inline-start:5px solid #e29a2d}
+.recs p{margin:4px 0 0;font-size:15px}.sm{font-size:14px;color:var(--mut);margin:0 0 8px}
+.prog{height:12px;border-radius:999px;background:var(--line);overflow:hidden;margin:8px 0}.prog i{display:block;height:100%;width:0;background:#9be023;transition:width .3s}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ১০ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>প্রাইভেসি ও OPSEC</h1>
+ <p class="lede">একটা ওয়েবসাইট খুলতে আপনার ডাটা অন্তত ৫–৬ জনের হাত দিয়ে যায়। প্রত্যেকে আলাদা অংশ দেখে। HTTPS, এনক্রিপ্টেড DNS, VPN, Tor — কোনটা কার চোখ বন্ধ করে, আর কোনটা শুধু বিশ্বাস এক জায়গা থেকে আরেক জায়গায় সরায়, 3D-তে দেখুন।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="আপনার ডিভাইস থেকে ওয়েবসাইট পর্যন্ত পথের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel"><label for="scPick">অবস্থা</label><select id="scPick"></select><div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div></aside>
+ </div>
+</div></header>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#matrix">কে কী দেখে</a><a href="#model">থ্রেট মডেল</a><a href="#check">চেকলিস্ট</a><a href="#org">প্রতিষ্ঠানের প্রাইভেসি</a><a href="#law">আইন</a><a href="#opsec">পেশাজীবীর OPSEC</a><a href="#labs">ল্যাব ও প্রজেক্ট</a></div></nav>
+
+<section class="band alt" id="matrix"><div class="wrap">
+ <h2>কে কী দেখে: <span id="mxName"></span></h2>
+ <p class="lede">ওপরে অবস্থা বদলালে টেবিলও বদলায়। "আংশিক" মানে শর্তসাপেক্ষে — যেমন লগইন করলে পরিচয়, বা SNI থেকে ডোমেইন।</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>পর্যবেক্ষক</th><th>আপনার IP</th><th>কোন সাইট</th><th>বিষয়বস্তু</th><th>আপনি কে</th></tr></thead><tbody id="mxBody"></tbody></table></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>মূল শিক্ষা ১</h3><p>এনক্রিপশন পথের মানুষদের থেকে রক্ষা করে, <b>যার সাথে কথা বলছেন তার থেকে নয়</b>। সাইট, অ্যাপ, মেসেজিং সার্ভিস নিজেরা কী সংগ্রহ করে — সেটা আলাদা প্রশ্ন।</p></div>
+  <div class="box"><h3>মূল শিক্ষা ২</h3><p>VPN ও এনক্রিপ্টেড DNS নজরদারি <b>মুছে দেয় না, সরায়</b>। প্রশ্ন সবসময়: "আমি কাকে বিশ্বাস করছি, আর কেন?"</p></div>
+  <div class="box"><h3>মূল শিক্ষা ৩</h3><p>সবচেয়ে বড় ফাঁস প্রায়ই প্রযুক্তি নয় — লগইন করা অ্যাকাউন্ট, একই ইউজারনেম সবখানে, ছবির মেটাডাটা, অতিরিক্ত শেয়ার করা পোস্ট।</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="model"><div class="wrap">
+ <h2>নিজের থ্রেট মডেল বানান</h2>
+ <p class="lede">"সব কিছু থেকে লুকাব" অসম্ভব আর ক্লান্তিকর। তার বদলে চারটা প্রশ্ন: কী রক্ষা করছি? কার থেকে? ধরা পড়লে কতটা ক্ষতি? কতটা ঝামেলা নিতে রাজি? নিচে বেছে নিন — পরামর্শ সঙ্গে সঙ্গে তৈরি হবে (এই ব্রাউজারেই সেভ থাকে)।</p>
+ <div class="two" id="tm">
+  <div><div class="box"><h3>কার থেকে রক্ষা করতে চান?</h3><div id="tmAdv"></div></div><div class="box" style="margin-top:12px"><h3>কী রক্ষা করতে চান?</h3><div id="tmAst"></div></div></div>
+  <div id="tmOut" aria-live="polite"></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="check"><div class="wrap">
+ <h2>ব্যক্তিগত প্রাইভেসি চেকলিস্ট</h2>
+ <p class="lede">টিক দিন — অগ্রগতি এই ব্রাউজারে থাকে। প্রথম পাঁচটাই সবচেয়ে বেশি ঝুঁকি কমায়।</p>
+ <div class="prog" role="progressbar" aria-label="চেকলিস্ট অগ্রগতি"><i id="clBar"></i></div><p><b id="clTxt"></b></p>
+ <div class="grid" id="clList"></div>
+</div></section>
+
+<section class="band" id="org"><div class="wrap">
+ <h2>প্রতিষ্ঠানের প্রাইভেসি: ইঞ্জিনিয়ারের দায়িত্ব</h2>
+ <p class="lede">নেটওয়ার্ক আর সিকিউরিটি ইঞ্জিনিয়াররা প্রতিদিন ব্যক্তিগত ডাটা ছোঁন — DHCP লগ (কোন MAC কোন IP), DNS লগ (কে কোন সাইটে), NetFlow, VPN লগ, CCTV। এগুলো মিলিয়ে একজন মানুষের দিন বলে দেওয়া যায়।</p>
+ <div class="grid">
+  <div class="box"><h3>৭টা মূলনীতি (GDPR)</h3><ol><li>বৈধ, ন্যায্য, স্বচ্ছ</li><li>নির্দিষ্ট উদ্দেশ্যে সীমাবদ্ধ</li><li><b>ন্যূনতম ডাটা</b> — যা দরকার শুধু তাই</li><li>সঠিক ও হালনাগাদ</li><li><b>সীমিত সময় রাখা</b></li><li>অখণ্ডতা ও গোপনীয়তা (নিরাপত্তা)</li><li>জবাবদিহিতা — প্রমাণ করতে পারা</li></ol><p class="sm">বেশিরভাগ আধুনিক আইন, বাংলাদেশেরটাও, এই ধারণাগুলো থেকে এসেছে।</p></div>
+  <div class="box"><h3>ডাটা শ্রেণীকরণ</h3><ul><li><b>পাবলিক</b> — ওয়েবসাইট, ব্রোশিওর</li><li><b>অভ্যন্তরীণ</b> — অফিস নোটিশ, নেটওয়ার্ক ডায়াগ্রাম</li><li><b>গোপনীয়</b> — গ্রাহকের তথ্য, বেতন, কনফিগ ব্যাকআপ</li><li><b>সংরক্ষিত</b> — NID, স্বাস্থ্য, আর্থিক অ্যাকাউন্ট, পাসওয়ার্ড</li></ul><p>প্রতিটা শ্রেণীর জন্য নিয়ম: কে দেখতে পারবে, এনক্রিপশন লাগবে কিনা, কোথায় রাখা যাবে, কতদিন।</p></div>
+  <div class="box"><h3>নেটওয়ার্কে প্রয়োগ</h3><ul><li>লগ রাখার সময়সীমা লিখে ঠিক করুন (যেমন DNS লগ ৯০ দিন) ও স্বয়ংক্রিয় মোছা</li><li>লগ সার্ভারে প্রবেশ সীমিত ও অডিট করা</li><li>TLS ইন্সপেকশনে ব্যাংকিং ও স্বাস্থ্য সাইট বাদ, কর্মীদের জানানো নীতি</li><li>অতিথি Wi-Fi আলাদা VLAN, ক্লায়েন্ট আইসোলেশন</li><li>CCTV/IoT আলাদা সেগমেন্ট, ইন্টারনেটে খোলা নয়</li><li>কনফিগ ব্যাকআপে পাসওয়ার্ড — এনক্রিপ্টেড স্টোরেজে</li></ul></div>
+ </div>
+ <div class="two" style="margin-top:16px">
+  <div class="box"><h3>লগে ব্যক্তিগত তথ্য মাস্ক (Python)</h3><div data-code="mask"></div></div>
+  <div class="box"><h3>ওয়েব সার্ভার লগে IP ছোট করা (nginx)</h3><div data-code="nginx"></div><p class="sm">শেষ অংশ বাদ দিলে পরিসংখ্যান থাকে, নির্দিষ্ট মানুষ চেনা কঠিন হয়। মনে রাখুন: এটা <i>pseudonymisation</i>, পুরো anonymisation নয়।</p></div>
+ </div>
+ <details class="acc" style="margin-top:16px"><summary><b>Privacy by design: নতুন সিস্টেম বানানোর আগে ৮টা প্রশ্ন</b></summary><div class="in"><ol><li>কোন ব্যক্তিগত ডাটা সংগ্রহ হবে? প্রতিটা ফিল্ড কেন দরকার?</li><li>ডাটা ছাড়া বা কম ডাটায় কাজ হয় কিনা (জন্মতারিখের বদলে "১৮+ কিনা")?</li><li>কোথায় সংরক্ষিত — দেশের ভেতরে না বাইরে? ক্লাউড প্রদানকারী কে?</li><li>এনক্রিপশন: চলার পথে (TLS) ও সংরক্ষণে (ডিস্ক/ডাটাবেস)?</li><li>কে দেখতে পারবে, প্রবেশের লগ থাকবে কিনা?</li><li>কতদিন রাখা হবে, কীভাবে মুছবে (ব্যাকআপ থেকেও)?</li><li>ব্যক্তি নিজের ডাটা দেখতে, ঠিক করতে, মুছতে চাইলে কীভাবে?</li><li>ফাঁস হলে কী করব — কাকে কত সময়ের মধ্যে জানাব?</li></ol></div></details>
+</div></section>
+
+<section class="band alt" id="law"><div class="wrap">
+ <h2>আইন: বাংলাদেশ ও আন্তর্জাতিক</h2>
+ <div class="grid">
+  <div class="box"><h3>বাংলাদেশ: ব্যক্তিগত তথ্য সুরক্ষা</h3><ul><li>Personal Data Protection Ordinance ২০২৫ উপদেষ্টা পরিষদে অনুমোদন ৯ অক্টোবর ২০২৫, গেজেট নভেম্বর ২০২৫; সংশোধনী ফেব্রুয়ারি ২০২৬</li><li>সংসদ এটাকে আইনে পরিণত করেছে (এপ্রিল ২০২৬) — সঙ্গে জাতীয় ডাটা ব্যবস্থাপনা কর্তৃপক্ষের আইন</li><li>মূল ধারণা: ব্যক্তিগত ডাটার মালিক ব্যক্তি নিজে; প্রতিষ্ঠান শুধু রক্ষক/প্রক্রিয়াকারী</li><li>সংগ্রহ ও ব্যবহারে সম্মতি; দেশের বাইরের প্রতিষ্ঠানও আওতায় যদি বাংলাদেশিদের সেবা দেয়</li><li>ডাটার শ্রেণী (পাবলিক, অভ্যন্তরীণ, গোপনীয়, সংরক্ষিত) ও সংবেদনশীল ডাটা দেশে রাখার শর্ত</li><li>সমালোচনা: রাষ্ট্রের জন্য বিস্তৃত ছাড়, আর বিশ্লেষকদের মতে বাধ্যতামূলক ডাটা-ফাঁস নোটিফিকেশন নেই</li></ul><p class="sm">বিধিমালা ও সংশোধনী আসতে থাকে — কাজের জন্য সর্বশেষ পাঠ bdlaws.minlaw.gov.bd থেকে দেখুন ও আইনজীবীর পরামর্শ নিন। একই সময়ে সাইবার নিরাপত্তা আইন ২০২৬ পাস হয়েছে।</p></div>
+  <div class="box"><h3>GDPR (ইউরোপ)</h3><ul><li>ইউরোপের মানুষের ডাটা প্রক্রিয়া করলে বাংলাদেশি প্রতিষ্ঠানও আওতায় (আউটসোর্সিং, ফ্রিল্যান্সিং, SaaS)</li><li>ডাটা ফাঁস হলে কর্তৃপক্ষকে <b>৭২ ঘণ্টার মধ্যে</b> জানানো</li><li>জরিমানা সর্বোচ্চ ২ কোটি ইউরো বা বৈশ্বিক আয়ের ৪% (যেটা বেশি)</li><li>ব্যক্তির অধিকার: দেখা, ঠিক করা, মুছে ফেলা, ডাটা নিয়ে যাওয়া, আপত্তি</li></ul></div>
+  <div class="box"><h3>অন্যান্য যা দেখা যায়</h3><ul><li><b>PCI DSS</b> — কার্ড পেমেন্ট নিলে (আইন নয়, চুক্তিগত মান)</li><li><b>ISO/IEC 27001</b> ও <b>27701</b> — তথ্য নিরাপত্তা ও প্রাইভেসি ব্যবস্থাপনার সার্টিফিকেশন</li><li>ভারতের DPDP Act ও বিধিমালা ২০২৫ — প্রতিবেশী বাজারে কাজ করলে</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="opsec"><div class="wrap">
+ <h2>সিকিউরিটি পেশাজীবীর OPSEC</h2>
+ <p class="lede">পেনটেস্টার, SOC অ্যানালিস্ট, নেটওয়ার্ক ইঞ্জিনিয়ার — সবার কাছে ক্লায়েন্টের সংবেদনশীল তথ্য থাকে। আপনার ভুলেই ফাঁস হলে ক্ষতি ক্লায়েন্টের, বদনাম আপনার।</p>
+ <div class="grid">
+  <div class="box"><h3>স্ক্রিনশট ও পোস্ট</h3><ul><li>রিপোর্ট বা LinkedIn-এ দেওয়ার আগে IP, হোস্টনেম, ইউজারনেম, টোকেন, ডোমেইন ঝাপসা নয় — <b>কালো বাক্সে ঢাকুন</b> (ঝাপসা অনেক সময় উল্টানো যায়)</li><li>পুরো স্ক্রিন দেখুন: ব্রাউজারের অন্য ট্যাব, টাস্কবার, নোটিফিকেশন</li><li>অফিসের ব্যাজ, হোয়াইটবোর্ড, স্ক্রিন পেছনে রেখে ছবি নয়</li></ul></div>
+  <div class="box"><h3>ফাইলের মেটাডাটা</h3><p>ছবিতে GPS ও ক্যামেরা, Word/PDF-এ লেখকের নাম, কোম্পানি, এডিটের ইতিহাস।</p><div data-code="meta"></div></div>
+  <div class="box"><h3>ক্লায়েন্ট ডাটা</h3><ul><li>এনক্রিপ্টেড ভলিউমে (VeraCrypt, LUKS, BitLocker To Go)</li><li>চুক্তি অনুযায়ী কাজ শেষে নিরাপদে মুছে ফেলা ও লিখিত নিশ্চিতকরণ</li><li>ক্লায়েন্টের ফাইল <b>VirusTotal-এ আপলোড নয়</b> — আপলোড করা ফাইল অন্য সাবস্ক্রাইবাররা নামাতে পারে; শুধু হ্যাশ খুঁজুন</li><li>অনলাইন JSON/Base64 টুল, পেস্টবিন, অনুমোদনহীন AI টুলে লগ বা কনফিগ পেস্ট নয়</li></ul></div>
+  <div class="box"><h3>কোড ও Git</h3><ul><li>পাসওয়ার্ড, API কী, ক্লায়েন্টের IP কোডে বা কমিটে নয়</li><li>পুশের আগে স্ক্যান; একবার পাবলিক রিপোতে গেলে কী <b>বাতিল করে নতুন</b> বানান — মুছলেই যথেষ্ট নয়</li></ul><div data-code="git"></div></div>
+  <div class="box"><h3>পরিচয় আলাদা রাখা</h3><ul><li>ল্যাব/CTF অ্যাকাউন্ট আর ব্যক্তিগত অ্যাকাউন্ট আলাদা ইমেইলে</li><li>আলাদা ব্রাউজার প্রোফাইল: কাজ, ব্যক্তিগত, গবেষণা</li><li>সন্দেহজনক ফাইল বা লিংক শুধু বিচ্ছিন্ন VM-এ</li><li>সব জায়গায় একই ইউজারনেম দিলে OSINT দিয়ে সব জোড়া লাগানো যায় — নিজেকে একবার খুঁজে দেখুন</li></ul></div>
+  <div class="box"><h3>সোশ্যাল ইঞ্জিনিয়ারিং থেকে সতর্ক</h3><ul><li>LinkedIn-এ অফিসের ফায়ারওয়াল মডেল, ভার্সন, অভ্যন্তরীণ টুলের নাম না লেখা — এগুলো আক্রমণকারীর রিকন</li><li>"IT সাপোর্ট থেকে বলছি" ফোন — নিজে পরিচিত নম্বরে ফোন করে যাচাই</li><li>ফোনে বা মেসেজে পাসওয়ার্ড/MFA কোড কাউকে নয়, সহকর্মীকেও না</li></ul></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="labs"><div class="wrap">
+ <h2>ল্যাব ও প্রজেক্ট</h2>
+ <div id="labList"></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>প্রজেক্ট ১: প্রাইভেট হোম নেটওয়ার্ক</h3><p>একটা Raspberry Pi বা ছোট VM-এ Pi-hole (বিজ্ঞাপন ও ট্র্যাকার ব্লক) + Unbound (নিজের রিকার্সিভ DNS, তৃতীয় পক্ষ ছাড়া) + WireGuard (বাইরে থেকে নিজের বাসার নেটওয়ার্কে)। আগে/পরে কতগুলো ট্র্যাকার অনুরোধ ব্লক হলো তার রিপোর্ট।</p></div>
+  <div class="box"><h3>প্রজেক্ট ২: ছোট প্রতিষ্ঠানের ডাটা ম্যাপ</h3><p>একটা কাল্পনিক বা অনুমতিপ্রাপ্ত ছোট অফিসের জন্য Sheets/Excel-এ তালিকা: কোন ডাটা, কোথায় থাকে, কে দেখে, শ্রেণী, কতদিন রাখা হয়, ঝুঁকি। তারপর সংক্ষিপ্ত প্রাইভেসি নীতি ও লগ-রিটেনশন নীতি।</p></div>
+  <div class="box"><h3>প্রজেক্ট ৩: লগ পরিষ্কার পাইপলাইন</h3><p>ওপরের মাস্কিং ফিল্টার আর nginx ফরম্যাট ব্যবহার করে একটা ছোট অ্যাপের লগ থেকে ইমেইল, ফোন নম্বর, পুরো IP সরিয়ে Wazuh/ELK-এ পাঠান — আগে/পরে তুলনা।</p></div>
+ </div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ১০। এই পাতা কোনো আইনি পরামর্শ নয়; আইনের সর্বশেষ পাঠ ও বিধিমালা সরকারি উৎস থেকে দেখুন।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+const S={
+mask:["import logging, re\nEMAIL = re.compile(r'[\\w.+-]+@[\\w-]+\\.[\\w.]+')\nPHONE = re.compile(r'(?:\\+?880|0)1[3-9]\\d{8}')   # বাংলাদেশি মোবাইল\n\nclass MaskPII(logging.Filter):\n    def filter(self, rec):\n        msg = rec.getMessage()\n        msg = EMAIL.sub('[email]', msg)\n        msg = PHONE.sub('[phone]', msg)\n        rec.msg, rec.args = msg, ()\n        return True\n\nlog = logging.getLogger('app')\nlog.addFilter(MaskPII())\nlog.warning('login failed for rafi@example.com 01712345678')\n# → login failed for [email] [phone]",'python'],
+nginx:['map $remote_addr $ip_anon {\n    ~(?P<ip>\\d+\\.\\d+\\.\\d+)\\.\\d+  $ip.0;\n    ~(?P<ip>[^:]+:[^:]+):          $ip::;\n    default                        0.0.0.0;\n}\nlog_format anon \'$ip_anon - [$time_local] "$request" $status $body_bytes_sent\';\naccess_log /var/log/nginx/access.log anon;\n\n# রাখার সময়সীমা: /etc/logrotate.d/nginx-এ\n#   daily\n#   rotate 30\n#   compress','nginx'],
+meta:['# দেখা\nexiftool photo.jpg\n# সব মেটাডাটা মুছে ফেলা (মূল ফাইল photo.jpg_original নামে থাকে)\nexiftool -all= photo.jpg\n# PDF: exiftool-এর মোছা উল্টানো যায়, তাই পরে qpdf দিয়ে নতুন করে লেখা\nexiftool -all:all= report.pdf && qpdf --linearize report.pdf report-clean.pdf\n# Word: File → Info → Check for Issues → Inspect Document','bash'],
+git:['# গোপন তথ্য খোঁজা (gitleaks)\ngitleaks git .        # পুরনো ভার্সনে: gitleaks detect --source .\n# কমিটের আগে স্বয়ংক্রিয় যাচাই: pre-commit হুকে gitleaks\n# .gitignore-এ: .env, *.pem, *.kdbx, captures/','bash']};
+document.querySelectorAll('[data-code]').forEach(d=>{const s=S[d.dataset.code];d.innerHTML=c(s[0],s[1]);});
+const L=[
+['১. Wireshark-এ নিজের DNS দেখা, তারপর লুকানো','নিজের কম্পিউটারে ক্যাপচার চালু করে কয়েকটা সাইট খুলুন। প্রথমে dns ফিল্টারে সব ডোমেইন সাধারণ টেক্সটে দেখবেন। তারপর ব্রাউজারে DoH চালু করে আবার দেখুন — DNS উধাও, কিন্তু SNI ফিল্টারে সাইটের নাম এখনো আছে। এটাই ওপরের ৩ নম্বর দৃশ্য।','# Wireshark ডিসপ্লে ফিল্টার\ndns\ntls.handshake.extensions_server_name\n# শুধু DoH সার্ভারের দিকে যাওয়া ট্রাফিক\nip.addr == 1.1.1.1 && tcp.port == 443'],
+['২. এনক্রিপ্টেড DNS চালু','Windows 11: Settings → Network & internet → Wi-Fi/Ethernet → Hardware properties → DNS server assignment → Edit → Manual → DNS over HTTPS: On। Firefox: Settings → Privacy & Security → DNS over HTTPS। Android: Settings → Network → Private DNS → hostname (DoT)।','# Windows-এ পরিচিত DoH সার্ভারের তালিকা\nGet-DnsClientDohServerAddress\n# Android Private DNS হোস্টনেম উদাহরণ\ndns.quad9.net\none.one.one.one'],
+['৩. ব্রাউজার ফিঙ্গারপ্রিন্ট পরীক্ষা','EFF-এর Cover Your Tracks (coveryourtracks.eff.org) দিয়ে দেখুন আপনার ব্রাউজার কতটা অনন্য, ট্র্যাকার ব্লক হচ্ছে কিনা। uBlock Origin বা কঠোর ট্র্যাকিং সুরক্ষা চালু করে আবার পরীক্ষা।','# coveryourtracks.eff.org → Test your browser'],
+['৪. ফাঁস যাচাই ও পাসওয়ার্ড ম্যানেজারে স্থানান্তর','Have I Been Pwned-এ নিজের ইমেইল খুঁজুন। যে সাইটগুলো ফাঁসের তালিকায়, সেগুলো দিয়ে শুরু করে পাসওয়ার্ড ম্যানেজারে নতুন আলাদা পাসওয়ার্ড; মূল ইমেইলে পাসকি বা Authenticator।','# haveibeenpwned.com\n# Bitwarden বা KeePassXC → ব্রাউজারের সেভ করা পাসওয়ার্ড ইমপোর্ট → ব্রাউজারেরটা মুছুন'],
+['৫. ডিস্ক এনক্রিপশন যাচাই','নিজের ল্যাপটপে এনক্রিপশন চালু কিনা দেখুন; রিকভারি কী নিরাপদ জায়গায় আছে কিনা নিশ্চিত হন।','# Windows (অ্যাডমিন)\nmanage-bde -status\n# macOS\nfdesetup status\n# Linux\nlsblk -f      # crypto_LUKS দেখুন'],
+['৬. Pi-hole (Docker)','বাসার বা ল্যাবের একটা মেশিনে চালিয়ে রাউটারের DHCP-তে DNS হিসেবে এর IP দিন। ড্যাশবোর্ডে দেখুন কোন ডিভাইস কত ট্র্যাকারে যেতে চাইছিল।','docker run -d --name pihole \\\n  -p 53:53/tcp -p 53:53/udp -p 8080:80/tcp \\\n  -e TZ=Asia/Dhaka \\\n  -e FTLCONF_webserver_api_password=\'নিজের-পাসওয়ার্ড\' \\\n  -v ./etc-pihole:/etc/pihole \\\n  --restart unless-stopped pihole/pihole:latest\n# ড্যাশবোর্ড: http://<IP>:8080/admin'],
+['৭. নিজের WireGuard VPN','একটা Linux সার্ভার বা ক্লাউড VM-এ (UDP 51820 খোলা)। মনে রাখুন: এটা দিয়ে আপনি নিজেই "VPN প্রদানকারী" — বিশ্বাস আপনার কাছেই থাকে।','sudo apt install wireguard\nwg genkey | tee server.key | wg pubkey > server.pub\nwg genkey | tee client.key | wg pubkey > client.pub\n\n# /etc/wireguard/wg0.conf (সার্ভার)\n[Interface]\nAddress = 10.66.66.1/24\nListenPort = 51820\nPrivateKey = <server.key>\nPostUp = iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE\nPostDown = iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE\n[Peer]\nPublicKey = <client.pub>\nAllowedIPs = 10.66.66.2/32\n\n# ক্লায়েন্ট\n[Interface]\nPrivateKey = <client.key>\nAddress = 10.66.66.2/32\nDNS = 1.1.1.1\n[Peer]\nPublicKey = <server.pub>\nEndpoint = <সার্ভারের-IP>:51820\nAllowedIPs = 0.0.0.0/0, ::/0\nPersistentKeepalive = 25\n\necho "net.ipv4.ip_forward=1" | sudo tee /etc/sysctl.d/99-wg.conf && sudo sysctl --system\nsudo systemctl enable --now wg-quick@wg0\nsudo wg show'],
+['৮. মেটাডাটা অনুসন্ধান ও পরিষ্কার','নিজের ফোনে তোলা একটা ছবিতে exiftool চালিয়ে GPS খুঁজুন, তারপর মুছে আবার যাচাই। নিজের একটা Word ফাইলে Inspect Document চালান।','exiftool -gps:all -model -datetimeoriginal IMG_1234.jpg\nexiftool -all= IMG_1234.jpg\nexiftool IMG_1234.jpg | grep -i gps   # কিছু না এলে পরিষ্কার']];
+document.getElementById('labList').innerHTML=L.map(l=>`<details class="acc"><summary><b>${UI.esc(l[0])}</b></summary><div class="in"><p>${UI.esc(l[1])}</p>${c(l[2])}</div></details>`).join('');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

@@ -16,6 +16,7 @@
 | [`academy/hacking/`](academy/hacking/index.html) | **মডিউল ৭: এথিক্যাল হ্যাকিং** — পেনটেস্টের ধাপ 3D-তে, আইন ও স্কোপ, CVSS ক্যালকুলেটর, MITRE ATT&CK, রিপোর্ট টেমপ্লেট, বৈধ ল্যাব |
 | [`academy/websec/`](academy/websec/index.html) | **মডিউল ৮: ওয়েব সিকিউরিটি** — OWASP Top 10:2025 3D-তে, দুর্বল বনাম নিরাপদ কোড, হেডার চেকার, ইনজেকশন বোঝা, Burp ও Juice Shop ল্যাব |
 | [`academy/blueteam/`](academy/blueteam/index.html) | **মডিউল ৯: Active Directory ও ব্লু টিম** — Kerberos/NTLM/GPO-র ভেতর 3D-তে, AD আক্রমণ ডিফেন্ডারের চোখে, ইভেন্ট আইডি, Sysmon+Wazuh, Sigma রুল, ট্রায়াজ, IR প্লেবুক, ফরেনসিক |
+| [`academy/privacy/`](academy/privacy/index.html) | **মডিউল ১০: প্রাইভেসি ও OPSEC** — কে কী দেখে (HTTP, HTTPS, DoH, VPN, Tor, E2E) 3D-তে, থ্রেট মডেল, চেকলিস্ট, প্রতিষ্ঠানের প্রাইভেসি, বাংলাদেশের ব্যক্তিগত তথ্য সুরক্ষা আইন, পেশাজীবীর OPSEC |
 
 ## চালানো
 
