@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>প্রোটোকল ভেতর থেকে</title>
+<meta name="claude:search" content="A Bengali visual guide to core network protocols, including ARP, DHCP, DNS, ICMP and traceroute, HTTP/HTTPS with TLS, SMTP, IMAP/POP3, SSH, FTP/SFTP/TFTP, NTP, SNMP and Syslog. Each protocol's message exchange plays step by step as packets flying in a 3D network, with fields and codes, Packet Tracer steps, real Linux/Cisco lab commands, Wireshark filters, common errors and secure alternatives. It works like an animated protocol reference and lab manual.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a protocol analyst reading a capture aloud — message by message.
+   IDEA: a conversation between machines; each protocol is a dialogue you can replay.
+   PICTURE: 3D network where every request/reply flies as a labelled packet, beside the transcript.
+   COLOUR and TYPE: cable-blue field; requests sky, replies lime, broadcasts amber, crypto coral; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench (stage + protocol picker + stepper) → protocol dossier → all-protocol index → email end-to-end → secure replacements. */
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#0d4a6e;color:#d8f0fb;margin:0 6px 6px 0}
+#detail h2 small{display:block;font-family:"Hind Siliguri",sans-serif;font-size:16px;font-weight:500;color:var(--mut);margin-top:4px}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dgrid .wide{grid-column:1/-1}
+.dgrid th{width:34%;color:var(--ink);font-weight:600}
+.box.sec{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 7%,var(--bg))}
+@media(max-width:800px){.dgrid{grid-template-columns:1fr}}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.pc{min-height:64px;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.pc:hover{border-color:var(--sky)}.pc b{font-size:17px}.pc span{font:12.5px "JetBrains Mono",monospace;color:var(--mut)}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;align-items:stretch;margin:14px 0}
+.flow div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;position:relative}
+.flow div b{display:block;font-size:15px;margin-bottom:4px}.flow .m{font-size:12px;color:var(--sky)}
+@media(max-width:800px){.flow{grid-template-columns:1fr}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero" id="top"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৩/৫ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>প্রোটোকল ভেতর থেকে</h1>
+ <p class="lede">প্রতিটা প্রোটোকল আসলে যন্ত্রদের মধ্যে একটা কথোপকথন। প্রোটোকল বাছুন, তারপর প্রতিটা বার্তা 3D নেটওয়ার্কে উড়ে যেতে দেখুন — কে কাকে কী বলছে, কোন পোর্টে, কেন।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="প্রোটোকলের বার্তা প্রবাহের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel">
+   <label for="pPick">প্রোটোকল</label>
+   <select id="pPick"></select>
+   <div id="pMeta"></div>
+   <div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div>
+  </aside>
+ </div>
+</div></header>
+<section class="band" id="detail" aria-live="polite"></section>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#all">সব প্রোটোকল</a><a href="#email">ইমেইলের পুরো পথ</a><a href="#secure">অনিরাপদ → নিরাপদ</a><a href="#lab">নিজের সার্ভার ল্যাব</a></div></nav>
+
+<section class="band alt" id="all"><div class="wrap">
+ <h2>সব প্রোটোকল এক নজরে</h2>
+ <p class="lede">যেকোনোটায় চাপলে ওপরের 3D বেঞ্চে তার কথোপকথন চলবে।</p>
+ <div class="pcards" id="cards"></div>
+</div></section>
+
+<section class="band" id="email"><div class="wrap">
+ <h2>একটা ইমেইলের পুরো পথ</h2>
+ <p class="lede">SMTP পাঠায়, DNS পথ দেখায়, IMAP/POP3 পড়ায়। একটা মেইলে অন্তত তিনটা প্রোটোকল আর পাঁচটা ধাপ।</p>
+ <div class="flow">
+  <div><b>১. লেখা ও জমা</b>Alice-এর অ্যাপ (MUA) → নিজের সার্ভার (MSA)<span class="m">SMTP 587 + STARTTLS + AUTH</span></div>
+  <div><b>২. পথ খোঁজা</b>সার্ভার DNS-এ b.com-এর MX রেকর্ড খোঁজে<span class="m">DNS 53 · MX, A</span></div>
+  <div><b>৩. পৌঁছে দেওয়া</b>a.com-এর MTA → b.com-এর MX<span class="m">SMTP 25 + STARTTLS</span></div>
+  <div><b>৪. যাচাই ও জমা</b>SPF, DKIM, DMARC, স্প্যাম ফিল্টার → মেইলবক্স (MDA)<span class="m">DNS TXT</span></div>
+  <div><b>৫. পড়া</b>Bob-এর ফোন/ল্যাপটপ মেইলবক্স থেকে<span class="m">IMAP 993 / POP3 995</span></div>
+ </div>
+ <div class="grid">
+  <div class="box"><h3>মেইলের হেডার পড়া</h3><p>Gmail-এ "Show original" বা Outlook-এ "View source" খুলুন। নিচ থেকে ওপরে <code>Received:</code> লাইনগুলো পথ দেখায়; <code>Authentication-Results:</code> দেখায় spf=pass, dkim=pass, dmarc=pass কি না। ফিশিং মেইল ধরার প্রথম কাজ এটাই।</p></div>
+  <div class="box"><h3>নিজের ডোমেইনের রেকর্ড</h3><p><code>v=spf1 include:_spf.google.com -all</code> — শুধু Google পাঠাতে পারবে।<br><code>_dmarc  TXT  v=DMARC1; p=quarantine; rua=mailto:dmarc@a.com</code><br>শুরুতে p=none দিয়ে রিপোর্ট দেখুন, তারপর quarantine, শেষে reject।</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="secure"><div class="wrap">
+ <h2>অনিরাপদ → নিরাপদ বিকল্প</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>পুরনো</th><th>ঝুঁকি</th><th>নিরাপদ বিকল্প</th><th>পোর্ট</th></tr></thead><tbody>
+  <tr><td>Telnet</td><td>পাসওয়ার্ড খোলা</td><td>SSH v2</td><td class="m">TCP 22</td></tr>
+  <tr><td>HTTP</td><td>সব খোলা, সেশন চুরি</td><td>HTTPS (TLS 1.3) + HSTS</td><td class="m">TCP/UDP 443</td></tr>
+  <tr><td>FTP / TFTP</td><td>পাসওয়ার্ড ও ফাইল খোলা</td><td>SFTP / SCP / FTPS</td><td class="m">TCP 22 / 990</td></tr>
+  <tr><td>SMTP 25 (প্লেইন)</td><td>স্পুফিং, পড়ে ফেলা</td><td>587 STARTTLS / 465 + SPF·DKIM·DMARC</td><td class="m">TCP 587/465</td></tr>
+  <tr><td>IMAP 143 / POP3 110</td><td>পাসওয়ার্ড খোলা</td><td>IMAPS / POP3S</td><td class="m">TCP 993 / 995</td></tr>
+  <tr><td>DNS (প্লেইন)</td><td>স্পুফিং, নজরদারি</td><td>DNSSEC + DoT / DoH</td><td class="m">853 / 443</td></tr>
+  <tr><td>SNMP v1/v2c</td><td>community খোলা, RW বিপজ্জনক</td><td>SNMPv3 authPriv</td><td class="m">UDP 161/162</td></tr>
+  <tr><td>Syslog UDP</td><td>হারানো, পরিবর্তন</td><td>Syslog over TLS</td><td class="m">TCP 6514</td></tr>
+  <tr><td>NTP (অথেনটিকেশনহীন)</td><td>ভুল সময় চাপিয়ে দেওয়া</td><td>NTP auth / NTS</td><td class="m">UDP 123</td></tr>
+  <tr><td>RDP সরাসরি ইন্টারনেটে</td><td>ব্রুট-ফোর্স, র‍্যানসমওয়্যার</td><td>VPN বা ZTNA-এর পেছনে + MFA</td><td class="m">—</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band" id="lab"><div class="wrap">
+ <h2>নিজের সার্ভার ল্যাব (১৬ GB RAM-এ)</h2>
+ <p class="lede">VirtualBox-এ একটা Ubuntu Server VM (২ GB RAM) দিয়ে ওপরের সব প্রোটোকলের সার্ভার নিজে চালানো যায়। Packet Tracer-এ যা "ভান" করে, এখানে তা আসল।</p>
+ <div class="grid">
+  <div class="box"><h3>১. VM তৈরি</h3><ol><li>VirtualBox ইনস্টল, Ubuntu Server LTS ISO নামান</li><li>নেটওয়ার্ক: Adapter 1 = NAT (ইন্টারনেট), Adapter 2 = Host-only (ল্যাব)</li><li>ইনস্টলের সময় OpenSSH Server টিক দিন</li></ol></div>
+  <div class="box"><h3>২. সার্ভিস বসান</h3><p>একটা একটা করে, প্রতিটা চালিয়ে যাচাই করুন:</p><pre class="mini">sudo apt update
+sudo apt install bind9 dnsmasq nginx \
+  postfix dovecot-imapd chrony \
+  snmpd rsyslog tftpd-hpa</pre></div>
+  <div class="box"><h3>৩. দুই দিক থেকে পরীক্ষা</h3><ol><li>Windows থেকে: nslookup, Thunderbird (IMAP), ব্রাউজার, PuTTY</li><li>CML-এর IOL রাউটার থেকে: ntp server, logging host, snmp-server host = VM-এর IP</li><li>সবসময় Wireshark চালু রেখে প্রতিটা প্রোটোকল চোখে দেখুন</li></ol></div>
+ </div>
+</div></section>
+<style>.mini{background:var(--code);color:#d6ecf5;border-radius:10px;padding:12px;font-size:13px}</style>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৩। কমান্ডগুলো নিজের ল্যাবে চালানোর জন্য; অন্যের সিস্টেমে অনুমতি ছাড়া নয়।</footer>
+<script src="../shared/ui.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

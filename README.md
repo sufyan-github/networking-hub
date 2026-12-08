@@ -1,0 +1,38 @@
+# Networking Hub — Cisco সার্টিফিকেশন ও 3D নেটওয়ার্কিং একাডেমি
+
+বাংলায় একটা ইন্টারঅ্যাকটিভ স্টাডি সাইট: Cisco-র সব সার্টিফিকেশনের সিলেবাস, ধাপে ধাপে Packet Tracer ল্যাব, আর পাঁচটা 3D মডিউল যেখানে নেটওয়ার্কের ভেতরে কী ঘটে তা চোখে দেখা যায়।
+
+## কী আছে
+
+| পেজ | বিষয় |
+|---|---|
+| [`index.html`](index.html) | **সার্টিফিকেশন ল্যাব হাব** — CCST থেকে CCIE/CCDE পর্যন্ত সিলেবাস, ৩৬টা ল্যাব, 3D টপোলজি, ১৬ সপ্তাহের প্ল্যান |
+| [`academy/osi/`](academy/osi/index.html) | **মডিউল ১: প্যাকেটের যাত্রা** — OSI/TCP-IP লেয়ার বাই লেয়ার, হেডার X-ray, ৭টা ট্রাবলশুটিং দৃশ্য, সিগন্যাল ল্যাব |
+| [`academy/subnet/`](academy/subnet/index.html) | **মডিউল ২: IP, সাবনেটিং ও VLSM** — 3D VLSM প্ল্যানার, ক্যালকুলেটর, সামারাইজেশন, IPv6, প্র্যাকটিস ড্রিল |
+| [`academy/proto/`](academy/proto/index.html) | **মডিউল ৩: প্রোটোকল ভেতর থেকে** — ARP, DHCP, DNS, ICMP, HTTPS, SMTP, IMAP, SSH, FTP, NTP, SNMP, Syslog |
+| [`academy/security/`](academy/security/index.html) | **মডিউল ৪: আক্রমণ, প্রতিরোধ ও ফায়ারওয়াল** — ১৫টা আক্রমণ ও প্রতিরোধ কনফিগ, DMZ, NGFW, হার্ডেনিং |
+| [`academy/projects/`](academy/projects/index.html) | **মডিউল ৫: রিয়েল প্রজেক্ট ও টুল** — ৮টা প্রজেক্ট, ১৬ GB ল্যাব সেটআপ, MOP, পথনকশা |
+
+## চালানো
+
+কোনো বিল্ড লাগে না — পুরোটা স্ট্যাটিক HTML/JS।
+
+- **লোকালি:** ফোল্ডারে `python3 -m http.server 8000` চালিয়ে ব্রাউজারে `http://localhost:8000` খুলুন (বা সরাসরি `index.html` ডাবল-ক্লিক)।
+- **অনলাইনে (GitHub Pages):** Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)` → Save।
+
+3D দৃশ্যের জন্য ইন্টারনেট লাগে (three.js ও ফন্ট CDN থেকে আসে)। WebGL না থাকলে নিজে থেকেই ২D দৃশ্য দেখায়।
+
+## গঠন
+
+```
+index.html, app.js, data-certs.js, data-labs.js   ← সার্টিফিকেশন হাব
+academy/shared/   net3d.js (3D ইঞ্জিন + স্টেপার), ui.js, common.css
+academy/<module>/ index.html + page.js
+```
+
+## নোট
+
+- সিলেবাস ডিসেম্বর ২০২৬-এ Cisco-র অফিসিয়াল exam topics থেকে মেলানো। পরীক্ষা বুক করার আগে cisco.com-এ সর্বশেষ সংস্করণ দেখে নিন।
+- কনফিগ ও কমান্ড শেখার জন্য — প্রোডাকশনে বসানোর আগে নিজের ল্যাবে পরীক্ষা করুন।
+- নিরাপত্তা অংশের আক্রমণ শুধু নিজের বিচ্ছিন্ন ল্যাবে; অনুমতি ছাড়া অন্যের নেটওয়ার্কে নয়।
+- এটা অনানুষ্ঠানিক শিক্ষা উপকরণ, Cisco-র সাথে যুক্ত নয়।

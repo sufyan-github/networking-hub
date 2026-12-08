@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>আক্রমণ, প্রতিরোধ ও ফায়ারওয়াল</title>
+<meta name="claude:search" content="A Bengali network-security lab: fifteen common attacks, from MAC flooding, ARP spoofing, rogue DHCP, VLAN hopping and STP attacks through IP spoofing, scanning, SYN floods, OSPF injection, DNS attacks, phishing, brute force, web attacks, ransomware and evil-twin Wi-Fi. Each is animated in a 3D network with DMZ, LAN and server zones, then shown being detected and blocked with real Cisco and Linux configuration. It also covers stateless vs stateful firewalls, DMZ design, NGFW/IPS, defence in depth, firewall types, a hardening baseline and incident response.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a calm incident responder — clear about threats, practical about defences, never sensational.
+   IDEA: a zoned campus on a security operations table — red internet, amber DMZ, blue LAN, green servers.
+   PICTURE: 3D network with zone floors; attacks fly in red, then the same attack is shown stopped at the control that blocks it.
+   COLOUR and TYPE: cable-blue field with zone tints, attack red, defence green; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench (stage + attack picker + 4-step stepper) → attack dossier → attack index → layer defences → firewall types → configs → hardening → IR → ethics. */
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#0d4a6e;color:#d8f0fb;margin:0 6px 6px 0}
+#dossier h2{margin-bottom:14px}
+.zl{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:#cfe7f3;margin:10px 0 0}
+.zl span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-inline-end:6px;vertical-align:-1px}
+.dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dg .box p{margin:0 0 8px}.box.ok{border-color:#5aa800;background:color-mix(in srgb,#9be023 7%,var(--bg))}
+@media(max-width:800px){.dg{grid-template-columns:1fr}}
+.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.ac{min-height:70px;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.ac:hover{border-color:var(--bad)}.ac b{font-size:16px}.ac .lay{font-size:12px;color:var(--bad)}
+.st-body table{font-size:13px;color:#cfe7f3}.st-body th,.st-body td{border-color:#1d4f6c;padding:4px 6px}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero" id="top"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৪/৫ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>আক্রমণ, প্রতিরোধ ও ফায়ারওয়াল</h1>
+ <p class="lede">প্রতিটা আক্রমণ চার ধাপে: কীভাবে হয় → কী ক্ষতি করে → কীভাবে ধরবেন → কোন কনফিগে থামবে। লাল প্যাকেট আক্রমণ, সবুজ চিহ্ন যেখানে থামানো হলো।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="নিরাপত্তা জোনসহ নেটওয়ার্কের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel">
+   <label for="aPick">আক্রমণ বা বিষয়</label>
+   <select id="aPick"></select>
+   <div id="aMeta"></div>
+   <div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div>
+  </aside>
+ </div>
+ <div class="zl" aria-label="জোনের রং"><span style="--c:#8e2c22">ইন্টারনেট (অবিশ্বস্ত)</span><span style="--c:#b87a1d">DMZ (প্রকাশ্য সার্ভার)</span><span style="--c:#1d6f99">LAN (ইউজার)</span><span style="--c:#2f6e4f">সার্ভার জোন</span></div>
+</div></header>
+<section class="band" id="dossier" aria-live="polite"></section>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#index">সব আক্রমণ</a><a href="#layers">লেয়ার অনুযায়ী সুরক্ষা</a><a href="#fwtypes">ফায়ারওয়ালের ধরন</a><a href="#configs">ফায়ারওয়াল কনফিগ</a><a href="#harden">হার্ডেনিং চেকলিস্ট</a><a href="#ir">ইনসিডেন্ট রেসপন্স</a><a href="#ethics">নিরাপদ ল্যাব ও আইন</a></div></nav>
+
+<section class="band alt" id="index"><div class="wrap">
+ <h2>সব আক্রমণ এক নজরে</h2>
+ <p class="lede">যেকোনোটায় চাপলে ওপরে তার চার ধাপের অ্যানিমেশন আর নিচে কনফিগ খুলবে।</p>
+ <div class="agrid" id="atkGrid"></div>
+</div></section>
+
+<section class="band" id="layers"><div class="wrap">
+ <h2>লেয়ার অনুযায়ী আক্রমণ ও সুরক্ষা</h2>
+ <p class="lede">প্রতিটা লেয়ারের নিজস্ব দুর্বলতা আছে, তাই নিজস্ব সুরক্ষাও লাগে। নিচের লেয়ার ভাঙলে ওপরের সব নিরাপত্তা অর্থহীন হতে পারে — এজন্য L2 সুরক্ষা সবচেয়ে অবহেলিত কিন্তু জরুরি।</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>লেয়ার</th><th>সাধারণ আক্রমণ</th><th>নেটওয়ার্ক নিয়ন্ত্রণ</th><th>Cisco ফিচার</th></tr></thead><tbody>
+  <tr><td>L1 ফিজিক্যাল</td><td>চুরি, ট্যাপ, কেবল কাটা, অচেনা ডিভাইস লাগানো</td><td>তালাবদ্ধ র‍্যাক, অব্যবহৃত পোর্ট বন্ধ, ক্যামেরা</td><td class="m">shutdown, port security</td></tr>
+  <tr><td>L2 ডেটা লিংক</td><td>MAC flooding, ARP spoofing, নকল DHCP, VLAN hopping, STP দখল</td><td>অ্যাক্সেস কন্ট্রোল, ট্রাঙ্ক সীমিত, ইউজার আলাদা করা</td><td class="m">port-security, DHCP snooping, DAI, BPDU/root guard, 802.1X, PVLAN, storm-control</td></tr>
+  <tr><td>L3 নেটওয়ার্ক</td><td>IP spoofing, রুট ইনজেকশন, ICMP flood, স্ক্যান</td><td>ACL, anti-spoofing, রাউটিং অথেনটিকেশন, VPN</td><td class="m">ACL, uRPF, OSPF auth, CoPP, IPsec</td></tr>
+  <tr><td>L4 ট্রান্সপোর্ট</td><td>SYN flood, পোর্ট স্ক্যান, সেশন হাইজ্যাক</td><td>স্টেটফুল ফায়ারওয়াল, সংযোগের সীমা</td><td class="m">ZBF, ASA/FTD, TCP intercept</td></tr>
+  <tr><td>L7 অ্যাপ্লিকেশন</td><td>ফিশিং, SQLi/XSS, DNS আক্রমণ, ব্রুট-ফোর্স, ম্যালওয়্যার</td><td>NGFW/IPS, WAF, মেইল ও DNS সিকিউরিটি, MFA, EDR</td><td class="m">Secure Firewall, Umbrella, Email Threat Defense, Duo, Secure Endpoint</td></tr>
+  <tr><td>মানুষ ও প্রক্রিয়া</td><td>সোশ্যাল ইঞ্জিনিয়ারিং, ভুল কনফিগ</td><td>ট্রেনিং, প্যাচ, ব্যাকআপ, লগ মনিটরিং, পরিবর্তন নিয়ন্ত্রণ</td><td class="m">AAA, syslog, NetFlow, SIEM</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band alt" id="fwtypes"><div class="wrap">
+ <h2>ফায়ারওয়ালের ধরন</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>ধরন</th><th>কোথায় দেখে</th><th>কীভাবে সিদ্ধান্ত নেয়</th><th>শক্তি</th><th>দুর্বলতা</th><th>উদাহরণ</th></tr></thead><tbody>
+  <tr><td>প্যাকেট ফিল্টার (স্টেটলেস)</td><td>L3–L4</td><td>প্রতিটা প্যাকেট আলাদা: IP, পোর্ট, প্রোটোকল</td><td>দ্রুত, সস্তা</td><td>সংযোগ মনে রাখে না; ফেরার নিয়ম আলাদা</td><td>রাউটারের ACL</td></tr>
+  <tr><td>স্টেটফুল</td><td>L3–L4</td><td>সংযোগের টেবিল রাখে; উত্তর নিজে চেনে</td><td>অযাচিত ট্রাফিক সহজে বন্ধ</td><td>পেলোডের ভেতর দেখে না</td><td>Cisco ZBF, ASA, iptables/nftables</td></tr>
+  <tr><td>প্রক্সি / অ্যাপ্লিকেশন গেটওয়ে</td><td>L7</td><td>ক্লায়েন্টের হয়ে নিজে সংযোগ করে, পুরো অনুরোধ দেখে</td><td>গভীর নিয়ন্ত্রণ, ক্যাশিং</td><td>ধীর, প্রতিটা প্রোটোকলের জন্য আলাদা</td><td>Squid, ওয়েব প্রক্সি</td></tr>
+  <tr><td>NGFW</td><td>L3–L7</td><td>স্টেটফুল + অ্যাপ ও ইউজার চেনা + IPS + URL + ফাইল</td><td>এক বাক্সে সব, আধুনিক হুমকি</td><td>দামি, TLS ইন্সপেকশনে জটিলতা</td><td>Cisco Secure Firewall (FTD), Palo Alto, Fortinet</td></tr>
+  <tr><td>WAF</td><td>L7 (HTTP)</td><td>ওয়েব অনুরোধে SQLi/XSS ইত্যাদির প্যাটার্ন</td><td>ওয়েব অ্যাপের বিশেষ সুরক্ষা</td><td>শুধু ওয়েব; ভুল টিউনিংয়ে আসল ইউজার আটকায়</td><td>ModSecurity, Cloudflare, AWS WAF</td></tr>
+  <tr><td>হোস্ট-ভিত্তিক</td><td>একটা কম্পিউটার</td><td>ঐ মেশিনে কোন প্রোগ্রাম কোন পোর্টে</td><td>ভেতরের ছড়ানো ঠেকায়</td><td>প্রতিটা মেশিনে আলাদা ম্যানেজ</td><td>Windows Defender Firewall, ufw</td></tr>
+  <tr><td>ক্লাউড / FWaaS / SSE</td><td>ক্লাউডে</td><td>যেখানেই ইউজার থাকুক, ক্লাউড দিয়ে ট্রাফিক যায়</td><td>রিমোট কর্মী, শাখা অফিস</td><td>ইন্টারনেট নির্ভর, সাবস্ক্রিপশন</td><td>Cisco Secure Access, Zscaler</td></tr>
+  <tr><td>UTM</td><td>L3–L7</td><td>ছোট অফিসের জন্য ফায়ারওয়াল + VPN + অ্যান্টিভাইরাস + ফিল্টার</td><td>সহজ, একটা ডিভাইস</td><td>বড় নেটওয়ার্কে কম শক্তিশালী</td><td>pfSense/OPNsense (প্যাকেজ সহ), Sophos</td></tr>
+ </tbody></table></div>
+ <p class="note">IDS বনাম IPS: <b>IDS</b> ট্রাফিকের কপি দেখে শুধু সতর্ক করে (SPAN/TAP থেকে), <b>IPS</b> লাইনের মাঝে বসে ব্লকও করে। ভুল পজিটিভ বেশি হলে আসল ব্যবসার ট্রাফিক আটকায় — তাই আগে IDS মোডে টিউন, তারপর IPS।</p>
+</div></section>
+
+<section class="band" id="configs"><div class="wrap">
+ <h2>ফায়ারওয়াল কনফিগ লাইব্রেরি</h2>
+ <div class="grid">
+  <div class="box"><h3>Cisco ZBF: বাইরে → DMZ ওয়েব</h3><p>ভেতর → বাইরের নিয়ম "স্টেটলেস বনাম স্টেটফুল" দৃশ্যে আছে। এখানে DMZ যোগ:</p><div id="c1"></div></div>
+  <div class="box"><h3>Cisco ASA (Packet Tracer 5506-X)</h3><div id="c2"></div></div>
+  <div class="box"><h3>Linux nftables (হোস্ট বা গেটওয়ে)</h3><div id="c3"></div></div>
+  <div class="box"><h3>ufw (Ubuntu সার্ভারে দ্রুত)</h3><div id="c4"></div></div>
+  <div class="box"><h3>pfSense / OPNsense নিয়মের যুক্তি</h3><ol><li>নিয়ম ইন্টারফেসে <b>ঢোকার</b> দিকে বসে, ওপর থেকে নিচে প্রথম মিলে থামে</li><li>WAN-এ ডিফল্ট সব বন্ধ; শুধু Port Forward/NAT-এর সাথে যুক্ত নিয়ম</li><li>LAN-এ "allow LAN to any" ডিফল্ট — বদলে নির্দিষ্ট করুন</li><li>DMZ ইন্টারফেসে: DMZ net → LAN net <b>block</b> সবার ওপরে, তারপর DMZ → any allow</li><li>Suricata প্যাকেজ দিয়ে IDS/IPS, pfBlockerNG দিয়ে DNS/IP ফিল্টার</li></ol></div>
+  <div class="box"><h3>Windows Defender Firewall</h3><div id="c5"></div></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="harden"><div class="wrap">
+ <h2>ডিভাইস হার্ডেনিং চেকলিস্ট (Cisco)</h2>
+ <p class="lede">নতুন রাউটার/সুইচ চালু করার পর প্রথম ১০ মিনিটের কাজ। "Management plane" (আপনার লগইন), "Control plane" (রাউটিং প্রোটোকল), "Data plane" (ইউজার ট্রাফিক) — তিনটাই সুরক্ষিত করতে হয়।</p>
+ <div class="dg">
+  <div class="box"><h3>ম্যানেজমেন্ট প্লেন</h3><div id="h1"></div></div>
+  <div class="box"><h3>কন্ট্রোল ও ডেটা প্লেন</h3><div id="h2"></div></div>
+ </div>
+ <p class="note warn"><b>বাস্তব কাজে নিজেকে লক করে ফেলবেন না:</b> রিমোট ডিভাইসে VTY ACL বা AAA বদলানোর আগে <code>reload in 10</code> দিন — ভুল হলে ১০ মিনিটে আগের কনফিগে ফিরে যাবে; ঠিক থাকলে <code>reload cancel</code>। আর নতুন SSH সেশন খুলে যাচাই করার আগে পুরনোটা বন্ধ করবেন না।</p>
+</div></section>
+
+<section class="band" id="ir"><div class="wrap">
+ <h2>আক্রমণ হলে কী করবেন (NIST SP 800-61)</h2>
+ <div class="grid">
+  <div class="box"><h3>১. প্রস্তুতি</h3><p>অ্যাসেট তালিকা, লগ কেন্দ্রীভূত, ব্যাকআপ পরীক্ষিত, কাকে ফোন করবেন সেই তালিকা — ঘটনার আগেই।</p></div>
+  <div class="box"><h3>২. শনাক্ত ও বিশ্লেষণ</h3><p>অ্যালার্ট সত্যি না ভুয়া? কোন হোস্ট, কখন থেকে, কতটা ছড়িয়েছে? প্রমাণ সংরক্ষণ (লগ, মেমরি) — বন্ধ করার আগেই।</p></div>
+  <div class="box"><h3>৩. নিয়ন্ত্রণ</h3><p>আক্রান্ত পোর্ট/VLAN আলাদা করুন (<code>shutdown</code> বা কোয়ারেন্টাইন VLAN), সন্দেহজনক IP ব্লক, পাসওয়ার্ড বদল।</p></div>
+  <div class="box"><h3>৪. নির্মূল ও পুনরুদ্ধার</h3><p>ম্যালওয়্যার সরানো, দুর্বলতা প্যাচ, পরিষ্কার ব্যাকআপ থেকে ফেরত, নজরদারি বাড়িয়ে সার্ভিস চালু।</p></div>
+  <div class="box"><h3>৫. শিক্ষা</h3><p>কী ঘটল, কেন ধরা পড়তে দেরি হলো, কোন নিয়ন্ত্রণ যোগ করতে হবে — লিখিত রিপোর্ট ও পরিবর্তন।</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="ethics"><div class="wrap">
+ <h2>নিরাপদ ল্যাব ও আইনগত সতর্কতা</h2>
+ <div class="grid">
+  <div class="box"><h3>শুধু নিজের ল্যাবে</h3><p>যে নেটওয়ার্ক আপনার নয় বা লিখিত অনুমতি নেই, সেখানে স্ক্যান বা আক্রমণ পরীক্ষা অপরাধ — বাংলাদেশসহ প্রায় সব দেশের সাইবার আইনে দণ্ডনীয়। অফিসেও ঊর্ধ্বতনের লিখিত অনুমতি ছাড়া নয়।</p></div>
+  <div class="box"><h3>বিচ্ছিন্ন ল্যাব বানান</h3><p>VirtualBox-এ <b>Host-only</b> বা <b>Internal</b> নেটওয়ার্ক — যাতে ল্যাবের ট্রাফিক বাসার রাউটারে না যায়। Cisco Modeling Labs 2.11 থেকে একটা Kali Linux নোড দেওয়া হচ্ছে, তাই CML-এর ভেতরেই নিরাপত্তা ল্যাব বানানো যায়।</p></div>
+  <div class="box"><h3>প্রতিরক্ষা আগে শিখুন</h3><p>প্রতিটা আক্রমণ ল্যাবে চালিয়ে দেখুন <i>সুরক্ষা চালু থাকলে কী লগ আসে</i> — চাকরিতে আপনার কাজ সেটাই চেনা। CCNA Cybersecurity আর CCNP Security-র সিলেবাস এই পথেই সাজানো।</p></div>
+ </div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৪। প্রতিরক্ষামূলক শিক্ষার জন্য; কনফিগ প্রোডাকশনে বসানোর আগে ল্যাবে পরীক্ষা করুন।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+document.getElementById('c1').innerHTML=c(`zone security DMZ
+ip access-list extended TO-WEB
+ permit tcp any host 10.20.0.10 eq 443
+class-map type inspect match-all OUT-TO-DMZ-WEB
+ match access-group name TO-WEB
+ match protocol https
+policy-map type inspect OUT-TO-DMZ
+ class type inspect OUT-TO-DMZ-WEB
+  inspect
+ class class-default
+  drop log
+zone-pair security OUT-DMZ source OUTSIDE destination DMZ
+ service-policy type inspect OUT-TO-DMZ
+interface g0/0/2
+ zone-member security DMZ
+! DMZ→INSIDE কোনো zone-pair নেই = সব বন্ধ`);
+document.getElementById('c2').innerHTML=c(`interface g1/1
+ nameif outside
+ security-level 0
+ ip address 203.0.113.2 255.255.255.248
+interface g1/2
+ nameif inside
+ security-level 100
+ ip address 10.10.0.1 255.255.0.0
+interface g1/3
+ nameif dmz
+ security-level 50
+ ip address 10.20.0.1 255.255.255.0
+object network WEB
+ host 10.20.0.10
+ nat (dmz,outside) static 203.0.113.10
+access-list OUTSIDE-IN extended permit tcp any object WEB eq https
+access-group OUTSIDE-IN in interface outside
+show conn
+show xlate`);
+document.getElementById('c3').innerHTML=c(`table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept
+    ct state invalid drop
+    iif lo accept
+    ip saddr 10.10.99.0/24 tcp dport 22 accept
+    tcp dport { 80, 443 } accept
+    icmp type echo-request limit rate 5/second accept
+    log prefix "DROP: " counter drop
+  }
+}
+sudo nft -f /etc/nftables.conf
+sudo nft list ruleset`);
+document.getElementById('c4').innerHTML=c(`sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from 10.10.99.0/24 to any port 22 proto tcp
+sudo ufw allow 443/tcp
+sudo ufw limit 22/tcp
+sudo ufw enable
+sudo ufw status verbose`);
+document.getElementById('c5').innerHTML=c(`# PowerShell (অ্যাডমিন)
+Get-NetFirewallProfile | Select Name,Enabled
+New-NetFirewallRule -DisplayName "Block SMB from LAN" -Direction Inbound -Protocol TCP -LocalPort 445 -RemoteAddress 10.10.10.0/24 -Action Block
+Get-NetFirewallRule -Enabled True | Where Direction -eq Inbound`);
+document.getElementById('h1').innerHTML=c(`hostname EDGE-R1
+enable secret <শক্ত-পাসওয়ার্ড>
+username admin privilege 15 secret <শক্ত-পাসওয়ার্ড>
+service password-encryption
+security passwords min-length 12
+ip domain-name corp.local
+crypto key generate rsa modulus 2048
+ip ssh version 2
+ip access-list standard MGMT-ONLY
+ permit 10.10.99.0 0.0.0.255
+line vty 0 15
+ access-class MGMT-ONLY in
+ transport input ssh
+ login local
+ exec-timeout 5 0
+line console 0
+ login local
+ exec-timeout 5 0
+login block-for 120 attempts 3 within 60
+no ip http server
+banner motd # Authorized access only. Activity is logged. #
+service timestamps log datetime msec
+logging host 10.10.99.20
+ntp server 10.10.99.1
+archive
+ path flash:archive
+ write-memory`);
+document.getElementById('h2').innerHTML=c(`no ip source-route
+no service pad
+no service tcp-small-servers
+no service udp-small-servers
+interface g0/0/1
+ description OUTSIDE
+ no ip proxy-arp
+ no ip unreachables
+ no ip redirects
+ no cdp enable
+ ip verify unicast source reachable-via rx
+router ospf 1
+ passive-interface default
+ no passive-interface g0/0/0
+ area 0 authentication message-digest
+! সুইচে
+spanning-tree portfast bpduguard default
+ip dhcp snooping
+ip arp inspection vlan 10,20
+interface range fa0/1 - 24
+ switchport mode access
+ switchport nonegotiate
+ switchport port-security
+ storm-control broadcast level 10.00
+! অব্যবহৃত পোর্ট
+interface range fa0/20 - 24
+ switchport access vlan 999
+ shutdown`);}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

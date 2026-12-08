@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cisco সার্টিফিকেশন ল্যাব হাব</title>
+<meta name="claude:search" content="A Bengali-language study hub for Cisco certifications, from CCST and CCNA through CCNP, CCIE and CCDE, with each exam's domains, weights and topics, linking to five 3D learning modules. It has 36 step-by-step Packet Tracer and lab-tool exercises with IOS commands, verification and tips, plus a rotatable 3D network topology viewer for every lab. It also has a 16-week study plan and links to free official resources. It works like an interactive lab manual and course syllabus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exacting lab manual — a senior engineer walking a learner through the rack.
+   IDEA: the wiring closet. Deep cable-blue patch field, link LEDs, labelled ports; each lab is a numbered patch card.
+   PICTURE: a live 3D topology of the chosen lab, devices on a lit floor, a packet travelling the path.
+   COLOUR and TYPE: cable-blue #0b4a6f field, sky #2aa7e0 support, link-LED lime as the one accent; Baloo Da 2 titles, Hind Siliguri body, JetBrains Mono for IOS.
+   LAYOUT: full-width 3D bench under the title, sticky section row, then roadmap, curriculum, labs, plan, setup, resources. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#091319);--ink:light-dark(#0f1d26,#e2edf2);--mut:light-dark(#4b5f6c,#93a9b5);--line:light-dark(#d9e4ea,#1d313c);
+--card:light-dark(#f4f8fa,#0e1c24);--field:light-dark(#0b4a6f,#072a3f);--fieldink:#eaf6fc;--sky:light-dark(#1883bd,#47b9ec);--led:#9be023;--code:light-dark(#0d2230,#050d12);--warn:light-dark(#9a4a00,#ffb366)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Hind Siliguri",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo Da 2","Hind Siliguri",sans-serif;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:21px}
+a{color:var(--sky)}code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mut);max-width:68ch;margin:.5em 0 1.4em}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--field);color:var(--fieldink);padding-bottom:0}
+.hero h1{font-size:clamp(34px,5.4vw,52px)}
+.hero .lede{color:#b9d9ea}
+.facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0 0 22px;padding:0;list-style:none;font-size:15px;color:#cfe7f3}
+.facts b{font-size:22px;color:#fff;font-family:"Baloo Da 2",sans-serif;margin-inline-end:6px}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;border:1px solid #1d6a95;border-bottom:0;border-radius:14px 14px 0 0;overflow:hidden;background:#06324c}
+.stage{position:relative;height:clamp(360px,52vh,520px);touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 40%,#0f5a84 0%,#06324c 70%)}
+.stage:active{cursor:grabbing}
+.stage canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;left:0;top:0;pointer-events:none;transform:translate(-50%,-100%);text-align:center;white-space:nowrap;font-size:13px;line-height:1.25;color:#fff;text-shadow:0 1px 3px #000a}
+.lbl b{display:block;font-weight:600}.lbl i{font-style:normal;color:#bfe6f8;font-size:12px}
+.tools{position:absolute;left:12px;bottom:12px;display:flex;gap:8px;flex-wrap:wrap}
+.tools button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #2a7fae;background:#062a40cc;color:#eaf6fc;cursor:pointer}
+.tools button[aria-pressed=true]{border-color:var(--led);color:var(--led)}
+.hint{position:absolute;right:12px;top:10px;font-size:12px;color:#9cc7dc}
+.side{background:#072a40;padding:18px;border-inline-start:1px solid #1d6a95;display:flex;flex-direction:column;gap:12px}
+.side label{font-size:14px;color:#9cc7dc}
+.side select{width:100%;min-height:44px;border-radius:10px;border:1px solid #2a7fae;background:#0a3a58;color:#fff;padding:0 10px;font-size:16px}
+.side h3{color:#fff;font-size:20px}
+.side p{margin:0;font-size:15px;color:#cfe7f3}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#0d4a6e;color:#d8f0fb;margin:0 6px 6px 0}
+.pill.led{background:var(--led);color:#13200a}
+.side .go{margin-top:auto;min-height:44px;border-radius:10px;border:0;background:var(--led);color:#13200a;font-weight:700;cursor:pointer}
+#info{font-size:14px;color:#cfe7f3;min-height:3em;border-top:1px solid #1d6a95;padding-top:10px}
+@media(max-width:860px){.bench{grid-template-columns:1fr}.side{border-inline-start:0;border-top:1px solid #1d6a95}}
+</style>
+<header class="band hero" id="top">
+ <div class="wrap">
+  <h1>Cisco সার্টিফিকেশন ল্যাব হাব</h1>
+  <p class="lede">CCST থেকে CCIE পর্যন্ত প্রতিটা সার্টিফিকেশনের সিলেবাস, আর প্রতিটা টপিকের জন্য হাতে-কলমে ল্যাব। প্রতিটা ল্যাবের নেটওয়ার্ক নিচের 3D বেঞ্চে ঘুরিয়ে দেখুন, তারপর Packet Tracer-এ ধাপে ধাপে নিজে বানান।</p>
+  <ul class="facts">
+   <li><b id="fCerts">17</b>সার্টিফিকেশন</li><li><b id="fLabs">36</b>ধাপে ধাপে ল্যাব</li><li><b id="fPT">30</b>Packet Tracer-এ করা যায়</li><li><b id="fDone">0</b>আপনার শেষ করা</li>
+  </ul>
+  <div class="bench">
+   <div class="stage" id="stage" aria-label="ল্যাব টপোলজির 3D দৃশ্য">
+    <span class="hint">টেনে ঘোরান · স্ক্রল/পিঞ্চে জুম · ডিভাইসে ট্যাপ করুন</span>
+    <div class="tools">
+     <button id="bSpin" aria-pressed="true">অটো-ঘোরা</button>
+     <button id="bPkt" aria-pressed="true">প্যাকেট</button>
+     <button id="bReset">রিসেট</button>
+    </div>
+   </div>
+   <aside class="side">
+    <label for="labPick">ল্যাব বাছুন</label>
+    <select id="labPick"></select>
+    <h3 id="sTitle"></h3>
+    <div id="sMeta"></div>
+    <p id="sGoal"></p>
+    <div id="info">একটা ডিভাইসে ট্যাপ করলে তার সংযোগ এখানে দেখাবে।</div>
+    <button class="go" id="sGo">ধাপগুলো খুলুন ↓</button>
+   </aside>
+  </div>
+ </div>
+</header>
+
+<style>
+nav.sec{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.sec .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px)}
+nav.sec a{flex:none;padding:10px 14px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500;font-size:16px}
+nav.sec a:hover{background:var(--card)}
+@media(max-width:900px){nav.sec{position:static}}
+</style>
+<nav class="sec" aria-label="সেকশন"><div class="scroll">
+ <a href="#roadmap">রোডম্যাপ</a><a href="#curriculum">সিলেবাস</a><a href="#labs">ল্যাব</a><a href="#plan">১৬ সপ্তাহের প্ল্যান</a><a href="#setup">ল্যাব সেটআপ</a><a href="#academy">3D একাডেমি</a><a href="#resources">রিসোর্স</a>
+</div></nav>
+
+<style>
+.levels{display:grid;gap:14px}
+.lvl{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start;padding:16px 0;border-top:1px solid var(--line)}
+.lvl h3{font-size:20px}.lvl small{display:block;color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;text-align:start;line-height:1.3}
+.chip b{display:block;font-weight:600}.chip span{font-size:13px;color:var(--mut);font-family:"JetBrains Mono",monospace}
+.chip:hover,.chip[aria-pressed=true]{border-color:var(--sky)}
+.chip[aria-pressed=true]{background:var(--field);color:var(--fieldink)}.chip[aria-pressed=true] span{color:#b9d9ea}
+.alert{border-inline-start:4px solid var(--led);background:var(--card);padding:12px 16px;border-radius:0 10px 10px 0;margin:18px 0 0;font-size:16px}
+@media(max-width:700px){.lvl{grid-template-columns:1fr;gap:8px}}
+</style>
+<section class="band" id="roadmap"><div class="wrap">
+ <h2>রোডম্যাপ: কোথা থেকে শুরু, কোথায় যাবেন</h2>
+ <p class="lede">Cisco-র সার্টিফিকেশন চার লেভেলে সাজানো। কোনো লেভেলের জন্য আগের লেভেল বাধ্যতামূলক নয়, তবে ক্রম মেনে এগোলে শেখা সহজ হয়। যেকোনো কার্ডে চাপলে তার পুরো সিলেবাস খুলবে।</p>
+ <div class="levels" id="levels"></div>
+ <p class="alert"><b>২০২৬ সালের বড় পরিবর্তন:</b> DevNet-এর নতুন নাম CCNA/CCNP/CCIE Automation, আর CyberOps-এর নতুন নাম CCNA/CCNP Cybersecurity। ওয়্যারলেস এখন আলাদা CCNP Wireless ট্র্যাক (ENCOR থেকে ওয়্যারলেস বাদ গেছে)। নতুন CCNA v2.0 চালু হবে ৩ ফেব্রুয়ারি ২০২৭ থেকে।</p>
+</div></section>
+
+<style>
+#curriculum{background:var(--card)}
+.cpick{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px}
+.cpick .chip{flex:none;background:var(--bg)}.cpick .chip[aria-pressed=true]{background:var(--field)}
+.cert{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px}
+.cert h3{font-size:clamp(24px,3vw,32px)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);align-self:start}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:500}
+.dom{border-top:1px solid var(--line);padding:14px 0}
+.dom header{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.dom h4{margin:0;font-size:18px;font-weight:600}
+.dom .w{font-family:"Baloo Da 2",sans-serif;font-size:24px;color:var(--sky);white-space:nowrap}
+.bar{height:8px;border-radius:9px;background:var(--line);margin:6px 0 8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sky);border-radius:9px}
+.dom p{margin:0 0 6px;color:var(--mut);font-size:15px}
+.dom ul{margin:0;padding-inline-start:1.2em;columns:2 300px;column-gap:28px;font-size:15px}
+.dom li{break-inside:avoid;margin-bottom:3px}
+.old{margin-top:16px;font-size:15px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px dashed var(--line)}
+@media(max-width:860px){.cert{grid-template-columns:1fr}}
+@media(max-width:600px){td.m{white-space:normal;overflow-wrap:anywhere}.lab>summary{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:12px}.num{width:44px;height:44px;font-size:18px}}
+</style>
+<section class="band" id="curriculum"><div class="wrap">
+ <h2>প্রতিটা সার্টিফিকেশনের সিলেবাস</h2>
+ <p class="lede">ডোমেইন, পরীক্ষায় ওজন (%) আর প্রতিটা টপিক — Cisco-র অফিসিয়াল exam topics PDF থেকে সংক্ষেপে বাংলায়। পরীক্ষা বুক করার আগে উৎস লিংকে মূল PDF মিলিয়ে নিন।</p>
+ <div class="cpick" id="cpick" role="toolbar" aria-label="সার্টিফিকেশন"></div>
+ <div id="certView"></div>
+</div></section>
+
+<style>
+.lbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.lbar input{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--bg);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--field);color:var(--fieldink);border-color:var(--field)}
+.prog{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--mut);margin-bottom:18px}
+.prog .bar{flex:1;margin:0;height:10px}.prog .bar i{background:var(--led)}
+.lab{border:1px solid var(--line);border-radius:14px;margin-bottom:12px;background:var(--bg)}
+.lab>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px}
+.lab>summary::-webkit-details-marker{display:none}
+.num{width:56px;height:56px;border-radius:12px;background:var(--field);color:var(--fieldink);display:grid;place-items:center;font-family:"Baloo Da 2",sans-serif;font-size:22px;position:relative}
+.lab.done .num::after{content:"";position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:var(--led);border:3px solid var(--bg)}
+.lab summary h3{font-size:19px}
+.lab summary small{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tag{font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line)}
+.tag.no{border-color:var(--warn);color:var(--warn)}
+.lab .chev{font-size:22px;color:var(--mut);transition:transform .2s}.lab[open] .chev{transform:rotate(90deg)}
+.lbody{padding:0 16px 18px;display:grid;gap:14px}
+.lbody .acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--sky);background:transparent;color:var(--sky);cursor:pointer;font-weight:600}
+.btn.solid{background:var(--sky);color:#fff}
+.done-l{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.done-l input{width:22px;height:22px;accent-color:#5aa800}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+td.m{font-family:"JetBrains Mono",monospace;font-size:14px;white-space:nowrap}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;position:relative;padding-inline-start:44px;margin-bottom:16px}
+ol.steps>li::before{content:counter(s);position:absolute;inset-inline-start:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-weight:600;font-size:15px}
+ol.steps h4{margin:2px 0 4px;font-size:17px}
+ol.steps p{margin:0 0 6px}
+.dev{font-size:13px;color:var(--mut);font-family:"JetBrains Mono",monospace}
+.cb{position:relative;margin-top:6px}
+.cb pre{margin:0;background:var(--code);color:#d6ecf5;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.55}
+.cb button{position:absolute;top:6px;right:6px;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #2a5a74;background:#0d2a3a;color:#cfe7f3;cursor:pointer;font-size:13px}
+.ok{margin:0;padding-inline-start:1.2em}.ok li::marker{content:"✓  ";color:#5aa800}
+.tipbox{background:var(--card);border-radius:10px;padding:12px 14px;font-size:15px}
+.tipbox b{color:var(--sky)}
+.empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:14px}
+</style>
+<section class="band" id="labs"><div class="wrap">
+ <h2>হাতে-কলমে ল্যাব</h2>
+ <p class="lede">প্রথম ২৭টা ল্যাব CCNA v2.0-এর সব ডোমেইন কভার করে, ক্রম মেনে করুন। P-চিহ্নিত ল্যাবগুলো CCNP ও অন্যান্য ট্র্যাকের জন্য। কমলা ট্যাগওয়ালা ল্যাব Packet Tracer-এ হয় না — সেগুলোর জন্য নিচের "ল্যাব সেটআপ" দেখুন। শেষ করা ল্যাবে টিক দিন, এই ব্রাউজারে মনে থাকবে।</p>
+ <div class="lbar">
+  <input id="q" type="search" placeholder="খুঁজুন: OSPF, VLAN, NAT, 4.7 …" aria-label="ল্যাব খুঁজুন">
+  <div class="seg" id="seg" role="group" aria-label="ফিল্টার">
+   <button data-f="all" aria-pressed="true">সব</button><button data-f="ccna" aria-pressed="false">CCNA</button><button data-f="pro" aria-pressed="false">CCNP ও অন্যান্য</button><button data-f="pt" aria-pressed="false">শুধু Packet Tracer</button><button data-f="todo" aria-pressed="false">বাকি আছে</button>
+  </div>
+ </div>
+ <div class="prog"><span id="progT">০/৩৬</span><div class="bar"><i id="progB" style="width:0"></i></div></div>
+ <div id="labList"></div>
+</div></section>
+
+<style>
+#plan{background:var(--card)}
+#plan table{background:var(--bg);border-radius:12px;overflow:hidden}
+#plan td:first-child{white-space:nowrap;font-weight:600}
+</style>
+<section class="band" id="plan"><div class="wrap">
+ <h2>CCNA-র জন্য ১৬ সপ্তাহের প্ল্যান</h2>
+ <p class="lede">দিনে ২ ঘণ্টা ধরে: ১ ঘণ্টা পড়া/ভিডিও, ১ ঘণ্টা ল্যাব। প্রতি সপ্তাহের শেষে আগের সপ্তাহের ল্যাব একবার স্মৃতি থেকে আবার করুন — কমান্ড না দেখে।</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>সপ্তাহ</th><th>বিষয়</th><th>ল্যাব</th><th>সপ্তাহ শেষের লক্ষ্য</th></tr></thead><tbody id="planBody"></tbody></table></div>
+</div></section>
+
+<style>
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.box{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.box h3{font-size:19px;margin-bottom:6px}
+.box p,.box li{font-size:15px}.box ul,.box ol{padding-inline-start:1.2em;margin:6px 0 0}
+</style>
+<section class="band" id="setup"><div class="wrap">
+ <h2>ল্যাব সেটআপ: কোন কাজে কোন টুল</h2>
+ <p class="lede">Packet Tracer দিয়ে পুরো CCNA প্রায় হয়ে যায়। CCNP আর তার ওপরে আসল IOS ইমেজ চালাতে হয় — নিচের টুলগুলো দিয়ে।</p>
+ <div class="grid3">
+  <div class="box"><h3>Cisco Packet Tracer (ফ্রি)</h3><ol><li>netacad.com-এ ফ্রি অ্যাকাউন্ট খুলুন।</li><li>"Getting Started with Cisco Packet Tracer" কোর্সে এনরোল করুন (ফ্রি, ঘণ্টা দুয়েকের)।</li><li>Resource Hub থেকে Windows/macOS/Ubuntu ইনস্টলার নামান — বর্তমানে ৯.x সিরিজ।</li><li>প্রথমবার চালালে NetAcad অ্যাকাউন্টে লগইন করুন।</li></ol><p><b>সতর্কতা:</b> শুধু netacad.com থেকে নামাবেন; অন্য সাইটের "আনলকড" ভার্সনে ম্যালওয়্যারের ঝুঁকি।</p></div>
+  <div class="box"><h3>Cisco Modeling Labs – Free</h3><p>আসল IOS XE, IOS XR, NX-OS, IOL ইমেজ চালায়। ফ্রি ভার্সনে একসাথে সীমিত সংখ্যক নোড — CCNA/CCNP ল্যাবের জন্য যথেষ্ট। ১৬ GB RAM-এর PC হলে ভালো। VRRP, SNMPv3, NETCONF, Ansible টার্গেট সবকিছুর জন্য।</p></div>
+  <div class="box"><h3>GNS3 / EVE-NG / Containerlab</h3><p>ওপেন-সোর্স বা কমিউনিটি এমুলেটর। নিজের বৈধ ইমেজ লাগবে। মাল্টি-ভেন্ডর ল্যাব, বড় টপোলজি আর CCIE প্রস্তুতিতে জনপ্রিয়। Containerlab-এ IOS XRd/IOL কন্টেইনার হিসেবে চলে।</p></div>
+  <div class="box"><h3>Cisco DevNet Sandbox (ফ্রি)</h3><p>ব্রাউজার/VPN দিয়ে Cisco-র ল্যাবে সত্যিকারের Catalyst 8000v, Catalyst Center, Meraki, ISE ইত্যাদি। CCNA/CCNP Automation-এর API ল্যাবের সেরা জায়গা।</p></div>
+  <div class="box"><h3>সিকিউরিটি ও SOC</h3><p>VirtualBox/VMware-এ Security Onion, Kali, Windows ইভ্যালুয়েশন VM, আর Wireshark। কখনো বাসার বা অফিসের আসল নেটওয়ার্কে ম্যালওয়্যার PCAP খুলবেন না — আলাদা host-only নেটওয়ার্ক বানান।</p></div>
+  <div class="box"><h3>ওয়্যারলেস</h3><p>Packet Tracer-এ WLC-2504/LAP দিয়ে বেসিক। CCNP Wireless-এর জন্য Catalyst 9800-CL (ভার্চুয়াল WLC) আর একটা সস্তা Cisco AP, সাথে Wi-Fi অ্যানালাইজার অ্যাপ।</p></div>
+ </div>
+</div></section>
+
+<style>
+.acad{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.acad a{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;background:var(--bg);color:var(--ink)}
+.acad a:hover{border-color:var(--sky)}.acad b{font-family:"Baloo Da 2",sans-serif;font-size:20px}.acad span{font-size:14px;color:var(--mut)}.acad i{font-style:normal;font-size:13px;color:var(--sky)}
+</style>
+<section class="band" id="academy"><div class="wrap">
+ <h2>নেটওয়ার্কিং একাডেমি: ভেতরে কী ঘটে, 3D-তে</h2>
+ <p class="lede">ল্যাব করার আগে বা পাশাপাশি এই পাঁচটা মডিউলে দেখুন প্যাকেট, সিগন্যাল, প্রোটোকল আর আক্রমণ ভেতরে কীভাবে কাজ করে, তারপর রিয়েল প্রজেক্টে সব একসাথে।</p>
+ <div class="acad">
+  <a href="academy/osi/index.html"><i>মডিউল ১</i><b>প্যাকেটের যাত্রা</b><span>OSI/TCP-IP লেয়ার বাই লেয়ার, হেডার X-ray, ৭টা ট্রাবলশুটিং দৃশ্য, সিগন্যাল ল্যাব</span></a>
+  <a href="academy/subnet/index.html"><i>মডিউল ২</i><b>IP, সাবনেটিং ও VLSM</b><span>3D VLSM প্ল্যানার, ক্যালকুলেটর, সামারাইজেশন, IPv6, ড্রিল, এরর</span></a>
+  <a href="academy/proto/index.html"><i>মডিউল ৩</i><b>প্রোটোকল ভেতর থেকে</b><span>ARP, DHCP, DNS, ICMP, HTTPS, SMTP, IMAP, SSH, NTP, SNMP, Syslog</span></a>
+  <a href="academy/security/index.html"><i>মডিউল ৪</i><b>আক্রমণ, প্রতিরোধ ও ফায়ারওয়াল</b><span>১৫টা আক্রমণ ও প্রতিরোধ কনফিগ, DMZ, NGFW, হার্ডেনিং</span></a>
+  <a href="academy/projects/index.html"><i>মডিউল ৫</i><b>রিয়েল প্রজেক্ট ও টুল</b><span>৮টা প্রজেক্ট, ১৬ GB ল্যাব সেটআপ, আসল যন্ত্র, MOP, পথনকশা</span></a>
+ </div>
+</div></section>
+
+<style>
+#resources{background:var(--card)}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 28px;margin:0;padding:0;list-style:none}
+.res li{padding:10px 0;border-bottom:1px solid var(--line)}
+.res a{font-weight:600;text-decoration:none}.res a:hover{text-decoration:underline}
+.res span{display:block;font-size:14px;color:var(--mut)}
+footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mut);text-align:center}
+</style>
+<section class="band" id="resources"><div class="wrap">
+ <h2>অফিসিয়াল ও ফ্রি রিসোর্স</h2>
+ <p class="lede">সব লিংক Cisco-র নিজস্ব। "Exam topics" PDF-ই সবচেয়ে নির্ভরযোগ্য সিলেবাস।</p>
+ <ul class="res" id="resList"></ul>
+</div></section>
+<footer>এটা একটা অনানুষ্ঠানিক বাংলা স্টাডি গাইড, Cisco-র সাথে যুক্ত নয়। সিলেবাস ডিসেম্বর ২০২৬-এ Cisco-র exam topics থেকে মেলানো; পরীক্ষার আগে cisco.com-এ সর্বশেষ সংস্করণ দেখে নিন।</footer>
+
+<script src="data-certs.js"></script>
+<script src="data-labs.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

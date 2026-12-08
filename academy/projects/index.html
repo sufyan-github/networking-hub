@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>রিয়েল প্রজেক্ট ও ল্যাব টুল</title>
+<meta name="claude:search" content="A Bengali guide to eight real-world networking projects, from a home network and small office through multi-branch VPN, firewall/DMZ, self-hosted servers, a mini SOC, automation with NetBox and Ansible, and a campus redesign. Each is shown in 3D and stepped through plan, build, test, failure test and handover, with an address plan, pitfalls and a printable test checklist. It also includes a lab-tool matrix and RAM budget for a 16 GB PC, a guide from simulator to real Cisco hardware, change-management templates and a full learning roadmap linking every module.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a senior engineer mentoring a junior before their first real job — practical, careful, honest about mistakes.
+   IDEA: the job ticket — every project moves through plan, build, test, break, hand over.
+   PICTURE: the project's network in 3D, with config pushed from the admin, test traffic, and a deliberate failure.
+   COLOUR and TYPE: cable-blue field, test-pass lime, failure red; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench (stage + project picker + phase stepper) → project dossier & test plan → project index → tools & RAM → hardware → real-work readiness → roadmap. */
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#0d4a6e;color:#d8f0fb;margin:0 6px 6px 0}
+#pjDoc h2{margin-bottom:14px}
+.pg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.pg .wide{grid-column:1/-1}
+@media(max-width:800px){.pg{grid-template-columns:1fr}}
+.tk{display:inline-flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}.tk input{width:20px;height:20px;accent-color:#5aa800}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.pc2{min-height:90px;text-align:start;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.pc2:hover{border-color:var(--sky)}.pc2 b{font-size:17px}.pc2 .lv{font-size:12px;color:var(--sky)}.pc2 .tl{font-size:13px;color:var(--mut)}
+.ram{display:grid;gap:8px;margin:14px 0}
+.ram div{display:grid;grid-template-columns:200px minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:15px}
+.ram i{display:block;height:22px;border-radius:6px;background:var(--c)}
+.ram span:last-child{text-align:end;font-family:"JetBrains Mono",monospace;white-space:nowrap}
+@media(max-width:600px){.ram div{grid-template-columns:110px minmax(0,1fr) 52px;font-size:13px}}
+.road{counter-reset:r;list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.road li{counter-increment:r;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.road li::before{content:counter(r);width:44px;height:44px;border-radius:12px;background:var(--field);color:var(--fieldink);display:grid;place-items:center;font:700 20px "Baloo Da 2",sans-serif}
+.road b{font-size:17px}.road p{margin:2px 0 0;font-size:15px;color:var(--mut)}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:16px}
+.mods a{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;background:var(--bg)}
+.mods a b{display:block;color:var(--ink);font-size:16px}.mods a span{font-size:13px;color:var(--mut)}
+.mods a:hover{border-color:var(--sky)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero" id="top"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৫/৫ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>রিয়েল প্রজেক্ট: সিমুলেটর থেকে আসল কাজে</h1>
+ <p class="lede">আটটা প্রজেক্ট, ছোট থেকে বড়। প্রতিটা আসল চাকরির মতো পাঁচ ধাপে: পরিকল্পনা → সিমুলেশনে বানানো → পরীক্ষা → ইচ্ছা করে ভেঙে দেখা → হ্যান্ডওভার। এভাবে অভ্যাস করলে প্রথম বাস্তব কাজে হাত কাঁপবে না।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="প্রজেক্টের নেটওয়ার্কের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel">
+   <label for="pjPick">প্রজেক্ট</label>
+   <select id="pjPick"></select>
+   <div id="pjMeta"></div>
+   <div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div>
+  </aside>
+ </div>
+</div></header>
+<section class="band" id="pjDoc" aria-live="polite"></section>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#list">সব প্রজেক্ট</a><a href="#tools">টুল ও RAM</a><a href="#hardware">আসল যন্ত্রপাতি</a><a href="#ready">বাস্তব কাজের প্রস্তুতি</a><a href="#roadmap">পূর্ণ পথনকশা</a></div></nav>
+
+<section class="band alt" id="list"><div class="wrap">
+ <h2>আটটা প্রজেক্ট, ক্রম অনুযায়ী</h2>
+ <p class="lede">১ ও ২ পুরোটা Packet Tracer-এ। ৩ থেকে CML বা VirtualBox লাগবে। প্রতিটা শেষ করে টেস্ট টেবিলে টিক দিন — এই ব্রাউজারে মনে থাকবে।</p>
+ <div class="pcards" id="pjCards"></div>
+</div></section>
+
+<section class="band" id="tools"><div class="wrap">
+ <h2>কোন কাজে কোন টুল (১৬ GB RAM-এর PC)</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>টুল</th><th>কী করে</th><th>কখন</th><th>RAM</th><th>খরচ</th></tr></thead><tbody>
+  <tr><td><b>Cisco Packet Tracer 9.x</b></td><td>সিমুলেটর — IOS-এর মতো, কিন্তু সব কমান্ড নেই; প্যাকেট অ্যানিমেশন</td><td>CCNA, প্রজেক্ট ১–২, ডিজাইন খসড়া</td><td class="m">~১ GB</td><td>ফ্রি (NetAcad)</td></tr>
+  <tr><td><b>Cisco Modeling Labs – Free</b></td><td>আসল IOS/IOS XE/NX-OS ইমেজ; ২.১১ থেকে ৫টা নেটওয়ার্ক ডিভাইস + ৫টা সহায়ক নোড, Kali নোডও আছে</td><td>CCNA-র যা PT-তে নেই, CCNP, অটোমেশন</td><td class="m">৮ GB VM দিন</td><td>ফ্রি</td></tr>
+  <tr><td><b>GNS3 / EVE-NG Community</b></td><td>এমুলেটর; মাল্টি-ভেন্ডর, বড় টপোলজি (নিজের বৈধ ইমেজ লাগে)</td><td>CCNP/CCIE, অন্য ভেন্ডর</td><td class="m">৬–১০ GB</td><td>ফ্রি</td></tr>
+  <tr><td><b>VirtualBox / VMware Workstation</b></td><td>লিনাক্স/উইন্ডোজ সার্ভার, ফায়ারওয়াল VM</td><td>প্রজেক্ট ৪–৭</td><td class="m">প্রতি VM ১–৪ GB</td><td>ফ্রি (ব্যক্তিগত)</td></tr>
+  <tr><td><b>Wireshark</b></td><td>প্যাকেট দেখা</td><td>সবসময়</td><td class="m">কম</td><td>ফ্রি</td></tr>
+  <tr><td><b>PuTTY / MobaXterm / Tera Term</b></td><td>কনসোল (সিরিয়াল) ও SSH</td><td>আসল যন্ত্রে</td><td class="m">কম</td><td>ফ্রি</td></tr>
+  <tr><td><b>pfSense CE / OPNsense</b></td><td>ফায়ারওয়াল, VPN, IPS</td><td>প্রজেক্ট ৪</td><td class="m">১ GB</td><td>ফ্রি</td></tr>
+  <tr><td><b>Ubuntu Server</b></td><td>DNS, DHCP, মেইল, ওয়েব, Ansible</td><td>প্রজেক্ট ৫, ৭</td><td class="m">১–২ GB</td><td>ফ্রি</td></tr>
+  <tr><td><b>Wazuh / Security Onion</b></td><td>SIEM/IDS</td><td>প্রজেক্ট ৬</td><td class="m">৪ GB / ১২ GB+</td><td>ফ্রি</td></tr>
+  <tr><td><b>LibreNMS / Zabbix</b></td><td>SNMP মনিটরিং ও গ্রাফ</td><td>প্রজেক্ট ৬</td><td class="m">১–২ GB</td><td>ফ্রি</td></tr>
+  <tr><td><b>NetBox + Ansible + Git</b></td><td>নেটওয়ার্কের তথ্যভান্ডার, অটোমেশন, ব্যাকআপ</td><td>প্রজেক্ট ৭</td><td class="m">২ GB</td><td>ফ্রি</td></tr>
+  <tr><td><b>iperf3 · Nmap · draw.io</b></td><td>গতি মাপা · নিজের নেটওয়ার্ক অডিট · ডায়াগ্রাম</td><td>টেস্ট ও ডকুমেন্টেশন</td><td class="m">কম</td><td>ফ্রি</td></tr>
+ </tbody></table></div>
+ <h3 style="margin-top:24px">একটা সাধারণ ল্যাব সেশনে RAM ভাগ (১৬ GB)</h3>
+ <div class="ram" role="img" aria-label="RAM বণ্টন">
+  <div><span>Windows + ব্রাউজার</span><i style="--c:#90a4ae;width:25%"></i><span>৪ GB</span></div>
+  <div><span>CML VM (৪–৫টা IOL নোড)</span><i style="--c:#47b9ec;width:50%"></i><span>৮ GB</span></div>
+  <div><span>Ubuntu সার্ভার VM</span><i style="--c:#9be023;width:12.5%"></i><span>২ GB</span></div>
+  <div><span>pfSense বা Wazuh</span><i style="--c:#ffb74d;width:12.5%"></i><span>২ GB</span></div>
+ </div>
+ <p class="note"><b>পরামর্শ:</b> IOL/IOLvL2 নোড খুব হালকা (প্রতিটা কয়েকশো MB) — ১৬ GB-তে আরামে চলে। Catalyst 8000v-র মতো পূর্ণ VM প্রতিটা ৩–৪ GB নেয়, তাই একসাথে ১–২টার বেশি নয়। BIOS-এ Virtualization (VT-x/AMD-V) চালু রাখুন, আর SSD-তে VM রাখুন।</p>
+</div></section>
+
+<section class="band alt" id="hardware"><div class="wrap">
+ <h2>সিমুলেটর থেকে আসল যন্ত্রপাতিতে</h2>
+ <p class="lede">সিমুলেটরে সব শেখা যায়, কিন্তু কনসোল কেবল লাগানো, বুট মেসেজ পড়া, পাসওয়ার্ড রিকভারি — এগুলো আসল যন্ত্রে একবার হাতে করা দরকার। পুরনো ব্যবহৃত Cisco যন্ত্র স্থানীয় বাজারে সস্তায় পাওয়া যায়।</p>
+ <div class="grid">
+  <div class="box"><h3>ছোট হোম ল্যাব</h3><ul><li>২টা ব্যবহৃত Catalyst সুইচ (2960 সিরিজ বা নতুন C1000) — VLAN, STP, EtherChannel</li><li>১–২টা ISR রাউটার (1100 / 4000 সিরিজ বা পুরনো 2900) — রাউটিং, NAT, VPN</li><li>USB-to-RJ45 কনসোল কেবল</li><li>পুরনো যন্ত্র (End-of-Life) শুধু বিচ্ছিন্ন ল্যাবে — বাসার আসল নেটওয়ার্কে নয়, নিরাপত্তা আপডেট আসে না</li></ul></div>
+  <div class="box"><h3>প্রথমবার কনসোলে</h3><ol><li>কেবল লাগিয়ে Device Manager-এ COM পোর্ট নম্বর দেখুন</li><li>PuTTY → Serial → <b>9600, 8 data bits, no parity, 1 stop, no flow control</b></li><li>যন্ত্র চালু করে বুট মেসেজ পড়ুন — কোন IOS, কতটা মেমরি</li><li>পুরনো কনফিগ মুছে শুরু: <code>write erase</code> → <code>reload</code></li><li>সুইচে VLAN-ও মুছতে: <code>delete flash:vlan.dat</code></li></ol></div>
+  <div class="box"><h3>পাসওয়ার্ড রিকভারি (নিজের যন্ত্রে)</h3><p><b>রাউটার:</b> বুটের সময় Break → ROMMON-এ <code>confreg 0x2142</code> → <code>reset</code> → কনফিগ ছাড়া বুট → <code>copy startup-config running-config</code> → পাসওয়ার্ড বদল → <code>config-register 0x2102</code> → <code>write</code>।</p><p><b>সুইচ:</b> MODE বাটন চেপে চালু → <code>flash_init</code> → <code>rename flash:config.text flash:config.old</code> → <code>boot</code>। কিছু মডেলে প্রক্রিয়া আলাদা — মডেলের ডকুমেন্ট দেখুন।</p></div>
+  <div class="box"><h3>IOS আপগ্রেড (সতর্কভাবে)</h3>
+   <pre class="mini">show version
+show flash:
+copy scp://admin@10.10.99.20/ios.bin flash:
+verify /md5 flash:ios.bin
+boot system flash:ios.bin
+write memory
+reload</pre><p>MD5 মিলিয়ে নিন, পুরনো ইমেজ মুছবেন না যতক্ষণ নতুনটা ঠিকমতো চলে।</p></div>
+ </div>
+</div></section>
+<style>.mini{background:var(--code);color:#d6ecf5;border-radius:10px;padding:12px;font-size:13px;overflow-x:auto}</style>
+
+<section class="band" id="ready"><div class="wrap">
+ <h2>বাস্তব কাজের প্রস্তুতি: যাতে কোনো ঝামেলা না হয়</h2>
+ <p class="lede">ল্যাবে ভুল মানে আবার শুরু; অফিসে ভুল মানে শত মানুষের কাজ বন্ধ। পার্থক্যটা টেকনিক্যাল জ্ঞানে নয়, <b>প্রক্রিয়ায়</b>।</p>
+ <div class="grid">
+  <div class="box"><h3>সোনালি নিয়ম</h3><ol><li>পরিবর্তনের আগে কনফিগ ব্যাকআপ — সবসময়</li><li>লিখিত পরিকল্পনা (MOP) ও রোলব্যাক</li><li>রিমোট পরিবর্তনে <code>reload in 10</code> সুরক্ষা</li><li>এক সময়ে এক পরিবর্তন, তারপর যাচাই</li><li>মেইনটেন্যান্স উইন্ডো ও সংশ্লিষ্টদের আগাম জানানো</li><li>কাজ শেষে <code>write memory</code> — নাহলে রিবুটে সব হারাবে</li><li>ডকুমেন্টেশন সেদিনই আপডেট</li><li>অজানা জিনিস প্রোডাকশনে প্রথম পরীক্ষা নয় — আগে ল্যাবে</li></ol></div>
+  <div class="box"><h3>রোলব্যাকের Cisco টুল</h3>
+   <pre class="mini">! কাজের আগে
+archive
+ path flash:archive
+ write-memory
+show archive
+copy running-config flash:pre-change.cfg
+reload in 10
+! ভুল হলে আগের অবস্থায়
+configure replace flash:pre-change.cfg
+! সব ঠিক থাকলে
+reload cancel
+write memory</pre></div>
+  <div class="box"><h3>মাঠের সাধারণ ভুল</h3><ul><li>VTY-তে ACL দিয়ে নিজেকেই লক আউট</li><li>ট্রাঙ্কে <code>switchport trunk allowed vlan 20</code> — "add" ছাড়া দিলে বাকি সব VLAN মুছে যায়!</li><li>native VLAN দুই পাশে আলাদা</li><li>নতুন সুইচ লাগালে VTP রিভিশন বেশি থাকায় পুরো নেটওয়ার্কের VLAN মুছে যাওয়া (VTP transparent/off রাখুন)</li><li>ডুপ্লিকেট IP / ভুল সাবনেট</li><li>লুপ: দুই পোর্ট একই সুইচে লাগানো, BPDU guard না থাকা</li><li>MTU (VPN/PPPoE) — পেজ অর্ধেক খোলে</li><li>ঘড়ি ভুল — সার্টিফিকেট আর লগ নষ্ট</li></ul></div>
+ </div>
+ <h3 style="margin-top:24px">MOP টেমপ্লেট (Method of Procedure)</h3>
+ <div class="cb"><pre><code>পরিবর্তন: Access-SW3-কে নতুন ডিস্ট্রিবিউশনে সরানো
+তারিখ/সময়: শুক্রবার রাত ১১:০০–১:০০ · দায়িত্ব: আপনার নাম · অনুমোদন: ম্যানেজার
+প্রভাব: ফ্লোর ৩-এর ৪০ জন, সর্বোচ্চ ৫ মিনিট বিচ্ছিন্ন
+পূর্বপ্রস্তুতি:
+  1. সব সংশ্লিষ্ট ডিভাইসের running-config ব্যাকআপ (TFTP/SCP)
+  2. বর্তমান অবস্থা রেকর্ড: show cdp nei, show int status, show spanning-tree, show standby brief
+ধাপ:
+  1. Dist-New-এ পোর্ট কনফিগ (ট্রাঙ্ক, allowed VLAN) — যাচাই: show int trunk
+  2. নতুন আপলিংক কেবল লাগানো — যাচাই: show etherchannel summary (SU)
+  3. পুরনো আপলিংক shutdown — যাচাই: ফ্লোর ৩ থেকে ping গেটওয়ে ও ইন্টারনেট
+পরীক্ষা: ৫টা নমুনা PC, প্রিন্টার, IP ফোন, Wi-Fi
+রোলব্যাক (১৫ মিনিটে ঠিক না হলে): পুরনো আপলিংক no shutdown, নতুন shutdown, ব্যাকআপ কনফিগ ফেরত
+সমাপ্তি: write memory, ডায়াগ্রাম ও IP টেবিল আপডেট, টিকেট বন্ধ</code></pre><button type="button" data-copy>কপি</button></div>
+</div></section>
+
+<section class="band alt" id="roadmap"><div class="wrap">
+ <h2>পূর্ণ পথনকশা: শূন্য থেকে বাস্তব কাজ</h2>
+ <p class="lede">দিনে ২–৩ ঘণ্টা ধরে আনুমানিক সময়। নিজের গতিতে চলুন — কোনো ধাপ পুরো না বুঝে পরেরটায় যাবেন না।</p>
+ <ol class="road">
+  <li><div><b>মাস ১: ভিত্তি</b><p>মডিউল ১ (OSI, প্যাকেটের যাত্রা) + মডিউল ২ (সাবনেটিং — প্রতিদিন ড্রিল) + হাবের ল্যাব ০১–০৬।</p></div></li>
+  <li><div><b>মাস ২: সুইচিং ও রাউটিং</b><p>হাবের ল্যাব ০৭–১৭, মডিউল ১-এর সাতটা ট্রাবলশুটিং দৃশ্য। প্রজেক্ট ১।</p></div></li>
+  <li><div><b>মাস ৩: সার্ভিস ও প্রোটোকল</b><p>মডিউল ৩ (সব প্রোটোকল, Wireshark চালু রেখে), হাবের ল্যাব ১৮–২৫। প্রজেক্ট ২ — Packet Tracer-এ পুরো অফিস।</p></div></li>
+  <li><div><b>মাস ৪: নিরাপত্তা ও অটোমেশন</b><p>মডিউল ৪ (প্রতিটা আক্রমণের প্রতিরোধ কনফিগ ল্যাবে), হাবের ল্যাব ২৬–২৭। CCNA পরীক্ষার প্রস্তুতি ও মক টেস্ট।</p></div></li>
+  <li><div><b>মাস ৫: আসল টুলে</b><p>CML Free ও VirtualBox সেটআপ। প্রজেক্ট ৩ (মাল্টি-ব্রাঞ্চ), ৪ (DMZ), ৫ (সার্ভার)। পারলে একটা ব্যবহৃত সুইচ কিনে কনসোলে হাত।</p></div></li>
+  <li><div><b>মাস ৬ ও পরে: বিশেষায়ন</b><p>প্রজেক্ট ৬ (SOC) → CCNA Cybersecurity; প্রজেক্ট ৭ (অটোমেশন) → CCNA Automation; প্রজেক্ট ৮ (ক্যাম্পাস) → CCNP Enterprise। সব প্রজেক্টের নথি দিয়ে পোর্টফোলিও।</p></div></li>
+ </ol>
+ <h3 style="margin-top:24px">সব মডিউল</h3>
+ <div class="mods">
+  <a href="../../index.html"><b>Cisco সার্টিফিকেশন ল্যাব হাব</b><span>সব সার্টিফিকেশনের সিলেবাস + ৩৬টা ল্যাব</span></a>
+  <a href="../osi/index.html"><b>১. প্যাকেটের যাত্রা</b><span>OSI/TCP-IP, ট্রাবলশুটিং</span></a>
+  <a href="../subnet/index.html"><b>২. IP, সাবনেটিং ও VLSM</b><span>ক্যালকুলেটর, প্ল্যানার, ড্রিল</span></a>
+  <a href="../proto/index.html"><b>৩. প্রোটোকল ভেতর থেকে</b><span>DNS, DHCP, SMTP, IMAP…</span></a>
+  <a href="../security/index.html"><b>৪. আক্রমণ ও ফায়ারওয়াল</b><span>১৫টা আক্রমণ, প্রতিরোধ</span></a>
+ </div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৫। বাস্তব নেটওয়ার্কে পরিবর্তনের আগে সবসময় অনুমতি ও ব্যাকআপ।</footer>
+<script src="../shared/ui.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

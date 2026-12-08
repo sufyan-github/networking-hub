@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IP, সাবনেটিং ও VLSM</title>
+<meta name="claude:search" content="A Bengali interactive workshop for IP addressing: a VLSM planner that draws the address space as 3D blocks, a subnet calculator with colour-coded binary, an equal-split tool, route summarisation, wildcard masks, and IPv6 compression and EUI-64. It teaches each subnetting technique with worked examples and includes a random practice drill and a catalogue of common addressing errors with IOS messages and fixes. It works like an online subnet calculator combined with a study guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a sharp maths tutor — exact, quick, encouraging.
+   IDEA: the address space as a city block you divide into plots; every subnet is a lot with a building as tall as its occupancy.
+   PICTURE: 3D slab of the base network, coloured lots per subnet, heights = how full each subnet is.
+   COLOUR and TYPE: cable-blue field; network bits sky, host bits lime; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench (3D plan + planner form) → allocation table → tools → techniques → practice → errors → cheat sheet. */
+.err{color:var(--bad);font-weight:600;margin:6px 0}
+.sum{font-size:15px;margin:6px 0 10px}
+.m{font-family:"JetBrains Mono",monospace}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+.panel .row{display:grid;grid-template-columns:minmax(0,1fr) 72px auto 36px;gap:6px;align-items:center}
+.panel .row input{min-height:40px;border-radius:8px;border:1px solid #2a7fae;background:#0a3a58;color:#fff;padding:0 8px;font-size:15px}
+.panel .p2{display:flex;align-items:center;gap:4px;font-size:12px;color:#9cc7dc;white-space:nowrap}
+.panel .p2 input{min-height:auto;width:18px;height:18px}
+.panel .rx{min-height:40px;border-radius:8px;border:1px solid #2a7fae;background:transparent;color:#ff9a9a;cursor:pointer}
+#rows{display:grid;gap:6px;max-height:260px;overflow-y:auto}
+.panel .add{min-height:44px;border-radius:10px;border:1px dashed #2a7fae;background:transparent;color:#cfe7f3;cursor:pointer}
+.panel input#base{min-height:44px;border-radius:10px;border:1px solid #2a7fae;background:#0a3a58;color:#fff;padding:0 12px;font:600 16px "JetBrains Mono",monospace}
+.hd{display:grid;grid-template-columns:minmax(0,1fr) 72px auto 36px;gap:6px;font-size:12px;color:#9cc7dc}
+.vres{background:var(--field);color:var(--fieldink);padding-top:0}
+.vres .in{border:1px solid #1d6a95;border-top:0;border-radius:0 0 14px 14px;background:#072a40;padding:16px 18px}
+.vres table{color:#e2edf2}.vres th{color:#9cc7dc}.vres td,.vres th{border-color:#1d4f6c}
+.vres .err{color:#ff9a9a}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-inline-end:6px;vertical-align:-1px}
+.vres details.acc{background:#0a3a58;border-color:#1d6a95}
+</style>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ২/৫ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>IP অ্যাড্রেস, সাবনেটিং ও VLSM</h1>
+ <p class="lede">আপনার অফিসের প্রয়োজন লিখুন — কোন বিভাগে কতজন। প্ল্যানার নিজে থেকে সবচেয়ে কম অপচয়ে ঠিকানা ভাগ করবে, আর 3D-তে দেখাবে পুরো অ্যাড্রেস স্পেস কীভাবে ভাগ হলো। প্রতিটা খুঁটির উচ্চতা = ঐ সাবনেট কতটা ভরা।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="অ্যাড্রেস স্পেসের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel">
+   <label for="preset">উদাহরণ লোড করুন</label>
+   <select id="preset"><option value="office">ছোট অফিস (/24)</option><option value="campus">ক্যাম্পাস (/22)</option><option value="branch">HQ + ব্রাঞ্চ (/23)</option></select>
+   <label for="base">মূল নেটওয়ার্ক</label><input id="base" autocomplete="off" spellcheck="false">
+   <div class="hd"><span>নাম</span><span>হোস্ট</span><span>P2P (/31)</span><span></span></div>
+   <div id="rows"></div>
+   <button class="add" id="addRow" type="button">+ আরেকটা সাবনেট</button>
+  </aside>
+ </div>
+</div></header>
+<section class="band vres" aria-label="VLSM ফলাফল"><div class="wrap"><div class="in" id="vout"></div></div></section>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#calc">সাবনেট ক্যালকুলেটর</a><a href="#tech">পদ্ধতিগুলো</a><a href="#split">সমান ভাগ</a><a href="#summ">সামারাইজেশন</a><a href="#wild">ওয়াইল্ডকার্ড</a><a href="#v6">IPv6</a><a href="#practice">প্র্যাকটিস</a><a href="#errors">এরর ও ডিবাগিং</a><a href="#cheatsheet">চিট শিট</a></div></nav>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+.bits{display:flex;flex-wrap:wrap;gap:1px;font:600 17px "JetBrains Mono",monospace;margin:4px 0}
+.bits span{min-width:.75em;text-align:center}
+.bits.sm{font-size:13px;align-items:center}.bits .lab{min-width:150px;font-weight:400;text-align:start;color:var(--mut)}
+.nb{color:var(--sky)}.hb{color:light-dark(#4a8500,#9be023)}.dot{color:var(--mut)}
+.bl{font-size:13px;display:flex;gap:16px;margin:0 0 10px}
+dl.res{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:8px 0;font-size:15px}
+dl.res dt{color:var(--mut)}dl.res dd{margin:0;overflow-wrap:anywhere}
+ol.eu{margin:6px 0;padding-inline-start:1.3em;font-size:15px}
+</style>
+<section class="band" id="calc"><div class="wrap">
+ <h2>সাবনেট ক্যালকুলেটর (বাইনারি সহ)</h2>
+ <p class="lede">যেকোনো IP আর প্রিফিক্স বা মাস্ক দিন। নীল বিটগুলো নেটওয়ার্ক, সবুজ হোস্ট — রাউটার ঠিক এভাবেই দেখে।</p>
+ <div class="two"><label class="field">IP/প্রিফিক্স বা IP মাস্ক<input id="cIn" value="172.16.45.200/20" autocomplete="off" spellcheck="false"></label><div id="cOut"></div></div>
+</div></section>
+
+<style>
+.lesson{counter-reset:ls}
+.lesson details.acc summary h3{font-size:19px}
+.lesson .in p{margin:0 0 8px}
+.wk{background:var(--card);border-radius:10px;padding:12px 14px;font-size:15px;margin:8px 0}
+.wk ol{margin:4px 0;padding-inline-start:1.3em}
+.oct{display:inline-grid;grid-template-columns:repeat(8,auto);gap:2px 10px;font:14px "JetBrains Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0}
+.oct b{color:var(--sky)}
+</style>
+<section class="band alt" id="tech"><div class="wrap lesson">
+ <h2>সাবনেটিংয়ের পদ্ধতিগুলো, ধাপে ধাপে</h2>
+ <p class="lede">একটা পদ্ধতি দিয়ে হিসাব করে আরেকটা দিয়ে মিলিয়ে নিন। পরীক্ষায় সময় বাঁচাতে "ব্লক সাইজ" পদ্ধতি সবচেয়ে কাজের।</p>
+ <details class="acc" open><summary><h3>১. বাইনারি ↔ দশমিক</h3></summary><div class="in">
+  <p>একটা অক্টেট = ৮ বিট। প্রতিটা ঘরের মান:</p>
+  <div class="oct"><b>128</b><b>64</b><b>32</b><b>16</b><b>8</b><b>4</b><b>2</b><b>1</b><span>1</span><span>1</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span><span>0</span></div>
+  <p>11000000 = 128+64 = <b>192</b>। মাস্কের সম্ভাব্য মান মুখস্থ রাখুন: <span class="m">128, 192, 224, 240, 248, 252, 254, 255</span>।</p>
+  <div class="wk"><b>উদাহরণ:</b> 172 = 128 + 32 + 8 + 4 → <span class="m">10101100</span>। ২০০ = 128+64+8 → <span class="m">11001000</span>।</div></div></details>
+ <details class="acc"><summary><h3>২. AND পদ্ধতি (রাউটার যা করে)</h3></summary><div class="in">
+  <p>IP আর মাস্কের প্রতিটা বিট AND করুন: ১ AND ১ = ১, বাকি সব ০। ফল = নেটওয়ার্ক অ্যাড্রেস।</p>
+  <div class="wk"><b>172.16.45.200 /20</b><ol><li>মাস্ক /20 = 255.255.240.0 (৩য় অক্টেট 11110000)</li><li>৩য় অক্টেট: 45 = 00101101 AND 11110000 = 00100000 = <b>32</b></li><li>৪র্থ অক্টেট মাস্ক 0 → 0</li><li>নেটওয়ার্ক = <b>172.16.32.0/20</b>। হোস্ট বিট সব ১ করলে ব্রডকাস্ট: 00101111.11111111 → <b>172.16.47.255</b></li></ol></div></div></details>
+ <details class="acc"><summary><h3>৩. ব্লক সাইজ / ম্যাজিক নাম্বার (দ্রুততম)</h3></summary><div class="in">
+  <ol><li>যে অক্টেটে মাস্ক ২৫৫ বা ০ নয় সেটা "আকর্ষণীয় অক্টেট"।</li><li>ব্লক সাইজ = 256 − ঐ অক্টেটের মাস্ক মান।</li><li>IP-র ঐ অক্টেটের মানের নিচের সবচেয়ে কাছের ব্লকের গুণিতক = নেটওয়ার্ক।</li><li>পরের গুণিতক − ১ = ব্রডকাস্ট।</li></ol>
+  <div class="wk"><b>10.1.77.130 /19</b> → মাস্ক 255.255.224.0 → ৩য় অক্টেট, ব্লক 256−224 = <b>32</b> → গুণিতক 0, 32, <b>64</b>, 96 → 77 পড়ে 64-তে → নেটওয়ার্ক <b>10.1.64.0</b>, ব্রডকাস্ট <b>10.1.95.255</b>, হোস্ট 10.1.64.1 – 10.1.95.254।</div></div></details>
+ <details class="acc"><summary><h3>৪. হোস্ট ও সাবনেট গণনার সূত্র</h3></summary><div class="in">
+  <p><b>ব্যবহারযোগ্য হোস্ট = 2<sup>h</sup> − 2</b> (h = হোস্ট বিট; নেটওয়ার্ক আর ব্রডকাস্ট বাদ)। <b>সাবনেট সংখ্যা = 2<sup>s</sup></b> (s = ধার করা বিট)।</p>
+  <div class="wk">৫০ হোস্ট চাই → 2<sup>6</sup>−2 = 62 ≥ 50 → h=6 → প্রিফিক্স 32−6 = <b>/26</b>। /24 থেকে ৬টা সাবনেট চাই → 2<sup>3</sup> = 8 ≥ 6 → ৩ বিট ধার → <b>/27</b>, প্রতিটায় 30 হোস্ট।</div></div></details>
+ <details class="acc"><summary><h3>৫. VLSM — বড় থেকে ছোট</h3></summary><div class="in">
+  <ol><li>সব চাহিদা বড় থেকে ছোট সাজান।</li><li>প্রত্যেকটার জন্য সবচেয়ে ছোট উপযুক্ত প্রিফিক্স বের করুন (সূত্র ৪)।</li><li>প্রথম খালি জায়গা থেকে বসান — শুরুটা যেন ব্লক সাইজের গুণিতক হয়।</li><li>পরেরটা ঠিক আগেরটার ব্রডকাস্টের পর থেকে।</li><li>লিংকগুলো সবশেষে, /30 বা /31।</li></ol>
+  <p>ওপরের প্ল্যানার ঠিক এই নিয়মেই কাজ করে। ছোট থেকে শুরু করলে বড় ব্লক সঠিক সীমানায় বসানো যায় না — জায়গা নষ্ট হয়।</p></div></details>
+ <details class="acc"><summary><h3>৬. /30, /31 আর /32</h3></summary><div class="in">
+  <p><b>/30</b>: ২টা হোস্ট, দুই রাউটারের লিংকের পুরনো নিয়ম। <b>/31</b>: নেটওয়ার্ক-ব্রডকাস্ট নেই, দুটো অ্যাড্রেসই ব্যবহারযোগ্য — অর্ধেক অ্যাড্রেস বাঁচে (Cisco IOS সাপোর্ট করে, কনফিগ দিলে একটা সতর্কবার্তা দেখায়)। <b>/32</b>: একটা হোস্ট — লুপব্যাক ও হোস্ট রুট।</p></div></details>
+ <details class="acc"><summary><h3>৭. সামারাইজেশন / সুপারনেটিং</h3></summary><div class="in">
+  <p>একাধিক নেটওয়ার্ক বাইনারিতে লিখুন, বাঁ দিক থেকে যতগুলো বিট সবার মেলে সেটাই সামারির প্রিফিক্স। নিচের টুলে নিজে চেষ্টা করুন। সুবিধা: ছোট রাউটিং টেবিল, একটা লিংক ফ্ল্যাপ করলে পুরো নেটওয়ার্কে আপডেট ছড়ায় না।</p>
+  <div class="wk">172.16.4.0/24 থেকে 172.16.7.0/24 → ৩য় অক্টেট 000001<b>00</b>…000001<b>11</b> → ২২ বিট মেলে → <b>172.16.4.0/22</b></div></div></details>
+ <details class="acc"><summary><h3>৮. IPv6 সাবনেটিং</h3></summary><div class="in">
+  <p>ISP সাধারণত /48 দেয়। ৪র্থ গ্রুপের ১৬ বিট (হেক্সে ৪ অঙ্ক) দিয়ে <b>৬৫,৫৩৬টা /64</b> বানানো যায়। LAN সবসময় /64 — SLAAC এর কম হলে কাজ করে না।</p>
+  <div class="wk">2001:db8:acad::/48 → 2001:db8:acad:<b>0001</b>::/64, :<b>0002</b>::/64 … VLAN নম্বরকে হেক্সে চার অঙ্কে বসিয়ে দিলে মনে রাখা সহজ: VLAN 10 → 2001:db8:acad:<b>10</b>::/64। নিবল (৪ বিট) সীমানায় ভাগ করুন, পড়া সহজ হয়।</div></div></details>
+</div></section>
+
+<section class="band" id="split"><div class="wrap">
+ <h2>সমান ভাগ (FLSM)</h2>
+ <div class="two"><div style="display:grid;gap:10px"><label class="field">মূল নেটওয়ার্ক<input id="sIn" value="10.1.0.0/16" autocomplete="off"></label><label class="field">কয়টা সাবনেট চাই<input id="sN" type="number" min="2" value="6" inputmode="numeric"></label></div><div id="sOut"></div></div>
+</div></section>
+
+<section class="band alt" id="summ"><div class="wrap">
+ <h2>রুট সামারাইজেশন</h2>
+ <div class="two"><label class="field">নেটওয়ার্কের তালিকা (প্রতি লাইনে একটা)<textarea id="mIn" rows="5">172.16.4.0/24
+172.16.5.0/24
+172.16.6.0/24
+172.16.7.0/24</textarea></label><div id="mOut"></div></div>
+</div></section>
+
+<section class="band" id="wild"><div class="wrap">
+ <h2>ওয়াইল্ডকার্ড মাস্ক (ACL ও OSPF)</h2>
+ <div class="two"><label class="field">নেটওয়ার্ক/প্রিফিক্স<input id="wIn" value="192.168.16.0/20" autocomplete="off"></label><div id="wOut"></div></div>
+ <p class="note">বিশেষ রূপ: <code>host 10.1.1.5</code> = <code>10.1.1.5 0.0.0.0</code>; <code>any</code> = <code>0.0.0.0 255.255.255.255</code>। ওয়াইল্ডকার্ড সবসময় সাবনেট মাস্কের উল্টো নয় — যেমন <code>0.0.0.254</code> দিয়ে শুধু জোড় অ্যাড্রেস মেলানো যায় (উন্নত কৌশল)।</p>
+</div></section>
+
+<section class="band alt" id="v6"><div class="wrap">
+ <h2>IPv6 টুল</h2>
+ <div class="grid">
+  <div class="box"><h3>সংক্ষেপ ও পূর্ণ রূপ</h3><label class="field">IPv6 অ্যাড্রেস<input id="v6In" value="2001:0db8:0000:0000:0000:ff00:0042:8329" autocomplete="off" spellcheck="false"></label><div id="v6Out"></div>
+   <p style="font-size:14px;color:var(--mut)">নিয়ম: প্রতিটা গ্রুপের শুরুর ০ বাদ দেওয়া যায়; টানা শূন্য-গ্রুপ একবারই <code>::</code> দিয়ে ঢাকা যায়।</p></div>
+  <div class="box"><h3>EUI-64: MAC থেকে ইন্টারফেস ID</h3><label class="field">MAC অ্যাড্রেস<input id="macIn" value="00:1A:2B:3C:4D:5E" autocomplete="off" spellcheck="false"></label><div id="euiOut"></div></div>
+ </div>
+</div></section>
+
+<style>
+#qForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin:12px 0}
+#qForm input{font-family:"JetBrains Mono",monospace}
+#qForm input.good{border-color:#5aa800;background:color-mix(in srgb,#9be023 18%,var(--bg))}
+#qForm input.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.qbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.qbar select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px}
+#qText{font-size:20px;margin:14px 0 0}
+.good-t{color:light-dark(#3d7400,#9be023);font-weight:700}.hint2{font-size:14px;color:var(--mut)}
+</style>
+<section class="band" id="practice"><div class="wrap">
+ <h2>প্র্যাকটিস: নিজে হিসাব করুন</h2>
+ <p class="lede">প্রতিদিন ২০টা করুন — দুই সপ্তাহে প্রতিটা প্রশ্ন ৩০ সেকেন্ডে হবে। স্কোর এই ব্রাউজারে থাকে।</p>
+ <div class="qbar"><select id="qLvl" aria-label="কঠিনতা"><option value="easy">সহজ (/24–/30)</option><option value="mid" selected>মাঝারি (/17–/30)</option><option value="hard">কঠিন (/9–/30)</option></select><button class="btn" type="button" id="qNew">নতুন প্রশ্ন</button><span id="qScore" class="tag"></span></div>
+ <p id="qText"></p>
+ <form id="qForm" autocomplete="off">
+  <label class="field">নেটওয়ার্ক<input id="q_net" spellcheck="false"></label><label class="field">প্রথম হোস্ট<input id="q_first" spellcheck="false"></label><label class="field">শেষ হোস্ট<input id="q_last" spellcheck="false"></label><label class="field">ব্রডকাস্ট<input id="q_bc" spellcheck="false"></label><label class="field">হোস্ট সংখ্যা<input id="q_hosts" inputmode="numeric"></label>
+  <button class="btn solid" type="submit" style="align-self:end">যাচাই করুন</button>
+ </form>
+ <div id="qFb"></div>
+</div></section>
+
+<section class="band alt" id="errors"><div class="wrap">
+ <h2>অ্যাড্রেসিংয়ের সাধারণ এরর ও ডিবাগিং</h2>
+ <p class="lede">বাস্তব কাজে নেটওয়ার্ক সমস্যার বড় অংশই অ্যাড্রেসিংয়ের ভুল। লক্ষণ চিনলে সমাধান মিনিটের ব্যাপার।</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>লক্ষণ / মেসেজ</th><th>কারণ</th><th>কীভাবে নিশ্চিত হবেন</th><th>সমাধান</th></tr></thead><tbody>
+  <tr><td><code>% 10.1.1.0 overlaps with GigabitEthernet0/0/0</code></td><td>দুই ইন্টারফেসে একই বা ওভারল্যাপিং সাবনেট</td><td class="m">show ip interface brief<br>show run | i ip address</td><td>VLSM প্ল্যান আবার করুন, আলাদা সাবনেট দিন</td></tr>
+  <tr><td><code>Bad mask /30 for address 10.0.0.0</code></td><td>নেটওয়ার্ক বা ব্রডকাস্ট অ্যাড্রেস ইন্টারফেসে বসানো</td><td>ক্যালকুলেটরে রেঞ্জ দেখুন</td><td>প্রথম/শেষ ব্যবহারযোগ্য অ্যাড্রেস দিন</td></tr>
+  <tr><td>PC পেল 169.254.x.x</td><td>DHCP সার্ভারে পৌঁছায়নি (APIPA)</td><td class="m">ipconfig /renew<br>show ip dhcp pool<br>show ip dhcp binding</td><td>রিলে (<code>ip helper-address</code>), পুলের ঠিকানা, VLAN, পুল শেষ কি না</td></tr>
+  <tr><td>একই LAN-এর কিছু হোস্টে যায়, কিছুতে না</td><td>কোনো হোস্টের মাস্ক ভুল</td><td class="m">ipconfig (সব হোস্টে)</td><td>সব হোস্টে একই মাস্ক</td></tr>
+  <tr><td>বাইরে কিছুই যায় না, LAN চলে</td><td>গেটওয়ে ভুল বা গেটওয়ে নিজের সাবনেটের বাইরে</td><td class="m">ping গেটওয়ে<br>arp -a</td><td>গেটওয়ে = রাউটার ইন্টারফেসের IP, একই সাবনেটে</td></tr>
+  <tr><td>"IP address conflict", সংযোগ আসে-যায়</td><td>ডুপ্লিকেট IP</td><td class="m">show ip arp<br>show logging | i DUPADDR</td><td>স্ট্যাটিক IP DHCP রেঞ্জের বাইরে; <code>ip dhcp excluded-address</code></td></tr>
+  <tr><td><code>%DHCPD-4-PING_CONFLICT</code> / পুল ফুরিয়েছে</td><td>সাবনেট ছোট, বা লিজ লম্বা</td><td class="m">show ip dhcp pool<br>show ip dhcp conflict</td><td>বড় সাবনেট (/23) বা লিজ ছোট (<code>lease 0 8</code>)</td></tr>
+  <tr><td>OSPF রুট আসছে না একটা নেটওয়ার্কের</td><td><code>network</code> কমান্ডের ওয়াইল্ডকার্ড ভুল</td><td class="m">show ip protocols<br>show ip ospf interface brief</td><td>সঠিক ওয়াইল্ডকার্ড (ওপরের টুল) বা ইন্টারফেসে <code>ip ospf 1 area 0</code></td></tr>
+  <tr><td>সামারির পর কিছু গন্তব্যে যায় না</td><td>সামারি বেশি বড়, অন্য সাইটের রেঞ্জ ঢেকে ফেলেছে</td><td class="m">show ip route longer-prefixes</td><td>নিখুঁত সামারি বা একাধিক সামারি</td></tr>
+  <tr><td>IPv6 PC অ্যাড্রেস পায় না (শুধু fe80::)</td><td>রাউটারে <code>ipv6 unicast-routing</code> নেই, তাই RA যায় না</td><td class="m">show ipv6 interface g0/0/0</td><td><code>ipv6 unicast-routing</code>; LAN প্রিফিক্স /64</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band" id="cheatsheet"><div class="wrap">
+ <h2>চিট শিট: /8 থেকে /32</h2>
+ <div class="scroll"><table><thead><tr><th>প্রিফিক্স</th><th>মাস্ক</th><th>ওয়াইল্ডকার্ড</th><th>অ্যাড্রেস</th><th>হোস্ট</th><th>সাধারণ ব্যবহার</th></tr></thead><tbody id="cheat"></tbody></table></div>
+ <p class="note">Packet Tracer-এ অনুশীলন: হাবের ল্যাব ০৩ (VLSM) আর ওপরের প্ল্যানারের "Cisco কনফিগ" অংশ কপি করে রাউটারে বসিয়ে প্রতিটা সাবনেটের PC থেকে ping করে যাচাই করুন।</p>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ২। সব হিসাব আপনার ব্রাউজারেই হয়; কিছু পাঠানো হয় না।</footer>
+<script src="../shared/ui.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
