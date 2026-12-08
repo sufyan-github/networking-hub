@@ -12,6 +12,7 @@
 | [`academy/proto/`](academy/proto/index.html) | **মডিউল ৩: প্রোটোকল ভেতর থেকে** — ARP, DHCP, DNS, ICMP, HTTPS, SMTP, IMAP, SSH, FTP, NTP, SNMP, Syslog |
 | [`academy/security/`](academy/security/index.html) | **মডিউল ৪: আক্রমণ, প্রতিরোধ ও ফায়ারওয়াল** — ১৫টা আক্রমণ ও প্রতিরোধ কনফিগ, DMZ, NGFW, হার্ডেনিং |
 | [`academy/projects/`](academy/projects/index.html) | **মডিউল ৫: রিয়েল প্রজেক্ট ও টুল** — ৮টা প্রজেক্ট, ১৬ GB ল্যাব সেটআপ, MOP, পথনকশা |
+| [`academy/linux/`](academy/linux/index.html) | **মডিউল ৬: Linux ও Python** — সার্ভারের ভেতরে 3D, ব্রাউজারে টার্মিনাল ল্যাব ও চ্যালেঞ্জ, পারমিশন, Bash ও Python স্ক্রিপ্ট |
 
 ## চালানো
 

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux ও Python — নেটওয়ার্ক ও সিকিউরিটির জন্য</title>
+<meta name="claude:search" content="A Bengali hands-on module on Linux and Python for network engineers and security learners. It shows what happens inside a Linux server during SSH logins, web requests and blocked ports in 3D, and has an in-browser practice terminal with a simulated file system and ten guided challenges. It also includes a chmod permission calculator, a command reference, Bash and Python scripts for networking and log analysis, ten labs and three portfolio projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a patient sysadmin at your shoulder — type it, read the output, understand why.
+   IDEA: the server room seen from inside the box: NIC → firewall → kernel → process → files → logs.
+   PICTURE: 3D server internals with requests flowing, then a real-feeling terminal you drive yourself.
+   COLOUR and TYPE: cable-blue field, terminal black-green; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench (3D + stepper) → terminal trainer with challenges → chmod calculator → command reference → Bash → Python → labs → projects. */
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৬ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>Linux ও Python: সার্ভারের ভেতর থেকে</h1>
+ <p class="lede">নেটওয়ার্ক ইঞ্জিনিয়ার আর এথিক্যাল হ্যাকার — দুজনেরই প্রতিদিনের হাতিয়ার Linux টার্মিনাল আর ছোট স্ক্রিপ্ট। আগে দেখুন একটা অনুরোধ সার্ভারের ভেতরে কোন পথে যায়, তারপর নিচের টার্মিনালে নিজে কমান্ড দিন।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="Linux সার্ভারের ভেতরের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel"><label for="scPick">দৃশ্য</label><select id="scPick"></select><div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div></aside>
+ </div>
+</div></header>
+
+<style>
+.tlab{background:var(--field);color:var(--fieldink);padding-top:0}
+.tl{display:grid;grid-template-columns:minmax(0,1fr) 320px;border:1px solid #1d6a95;border-top:0;border-radius:0 0 14px 14px;overflow:hidden}
+.tbox{background:#04110a;display:flex;flex-direction:column;height:min(560px,75vh)}
+#term{flex:1;min-height:0;overflow:auto;padding:14px 16px;font:14px/1.5 "JetBrains Mono",monospace;color:#c8f7c5;white-space:pre-wrap;overflow-wrap:anywhere}
+#term .cmd{color:#fff}#term .er{color:#ff8a80}#term .sys{color:#80deea}
+#tform{display:flex;gap:8px;align-items:center;border-top:1px solid #12402a;padding:10px 14px;background:#06180e}
+#prompt{font:600 14px "JetBrains Mono",monospace;color:#9be023;white-space:nowrap}
+#tin{flex:1;min-height:44px;background:transparent;border:0;color:#fff;font:15px "JetBrains Mono",monospace;outline:none}
+#tin:focus-visible{outline:2px solid #9be023;border-radius:6px}
+.tside{background:#072a40;padding:16px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.tside h3{color:#fff;font-size:17px}
+#tasks{margin:0;padding-inline-start:1.3em;color:#cfe7f3}
+#tasks li{margin-bottom:6px}#tasks li.ok{color:#9be023;text-decoration:line-through}
+#explain{background:#0a3a58;border-radius:10px;padding:10px 12px;color:#e2f3fb;min-height:70px}
+#explain b{color:#9be023;font-family:"JetBrains Mono",monospace}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:34px;padding:0 10px;border-radius:8px;border:1px solid #2a7fae;background:#0a3a58;color:#cfe7f3;font:12.5px "JetBrains Mono",monospace;cursor:pointer}
+.tside .rs{min-height:40px;border-radius:10px;border:1px solid #2a7fae;background:transparent;color:#cfe7f3;cursor:pointer}
+@media(max-width:900px){.tl{grid-template-columns:1fr}}
+</style>
+<section class="band tlab" aria-label="টার্মিনাল ল্যাব"><div class="wrap"><div class="tl">
+ <div class="tbox"><div id="term" role="log" aria-live="polite"></div>
+  <form id="tform" autocomplete="off"><label id="prompt" for="tin"></label><input id="tin" spellcheck="false" autocapitalize="off" aria-label="কমান্ড লিখুন" placeholder="help"></form></div>
+ <aside class="tside">
+  <h3>চ্যালেঞ্জ <span id="tprog" class="m" style="color:#9be023;font-size:14px"></span></h3>
+  <ol id="tasks"></ol>
+  <h3>এই কমান্ড কী করে</h3><div id="explain">যেকোনো কমান্ড দিলে এখানে তার ব্যাখ্যা আসবে।</div>
+  <div class="chips"><button type="button" data-try="ls -la">ls -la</button><button type="button" data-try="ip a">ip a</button><button type="button" data-try="ss -tulpn">ss -tulpn</button><button type="button" data-try="cat /etc/shadow">cat /etc/shadow</button><button type="button" data-try="sudo tail -n 5 /var/log/auth.log">sudo tail …</button></div>
+  <button type="button" class="rs" id="tReset">ল্যাব রিসেট</button>
+ </aside>
+</div></div></section>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#perm-sec">পারমিশন</a><a href="#cmds">কমান্ড রেফারেন্স</a><a href="#bash">Bash স্ক্রিপ্ট</a><a href="#python">Python</a><a href="#labs">ল্যাব</a><a href="#proj">প্রজেক্ট</a><a href="#res">অনুশীলন</a></div></nav>
+
+<style>
+.permgrid{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px;align-items:center;max-width:520px}
+.permgrid b{text-align:center;font-family:"JetBrains Mono",monospace}.permgrid b small{display:block;font-family:"Hind Siliguri",sans-serif;font-weight:400;font-size:12px;color:var(--mut)}
+.permgrid label{display:flex;justify-content:center;min-height:44px;align-items:center}
+.permgrid input{width:24px;height:24px;accent-color:#1883bd}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.big{font-size:30px;margin:4px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:800px){.two{grid-template-columns:1fr}}
+</style>
+<section class="band" id="perm-sec"><div class="wrap">
+ <h2>ফাইল পারমিশন ক্যালকুলেটর</h2>
+ <p class="lede">Linux নিরাপত্তার ভিত্তি: প্রতিটা ফাইলের তিন দল (মালিক, গ্রুপ, অন্যরা), প্রত্যেকের তিন অধিকার (পড়া, লেখা, চালানো)। ভুল পারমিশন হ্যাকারের সবচেয়ে প্রিয় ফাঁক — আর SSH, nginx-এর অনেক এররের কারণ।</p>
+ <div class="two">
+  <div><div class="permgrid" id="perm"></div><label class="field" style="max-width:200px;margin-top:12px">অথবা সংখ্যা লিখুন<input id="oct" inputmode="numeric" maxlength="3"></label></div>
+  <div id="permOut"></div>
+ </div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>ফোল্ডারে x মানে কী</h3><p>ফাইলে x = চালানো যায়। ফোল্ডারে x = <b>ভেতরে ঢোকা যায়</b> (cd)। ফোল্ডারে r আছে কিন্তু x নেই হলে নাম দেখা যায়, খোলা যায় না।</p></div>
+  <div class="box"><h3>SUID ও sudo</h3><p>কিছু প্রোগ্রাম (যেমন passwd) চালালে মালিকের (root) ক্ষমতায় চলে — SUID বিট (<code>-rwsr-xr-x</code>)। ভুলভাবে SUID দেওয়া প্রোগ্রাম প্রিভিলেজ এস্কেলেশনের সাধারণ পথ, তাই অডিট করুন: <code>find / -perm -4000 -type f 2&gt;/dev/null</code></p></div>
+  <div class="box"><h3>মালিক বদল</h3><p><code>sudo chown www-data:www-data /var/www/html -R</code> — ফাইলের মালিক বদলায়। <code>umask 027</code> নতুন ফাইলের ডিফল্ট পারমিশন নিয়ন্ত্রণ করে।</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="cmds"><div class="wrap">
+ <h2>কমান্ড রেফারেন্স: নেটওয়ার্ক ও সিকিউরিটির কাজে</h2>
+ <div class="scroll"><table class="stack"><thead><tr><th>বিষয়</th><th>কমান্ড</th><th>কাজ</th><th>কোথায় লাগে</th></tr></thead><tbody>
+  <tr><td>নেটওয়ার্ক</td><td class="m">ip a · ip r · ip neigh</td><td>IP, রুট, ARP টেবিল</td><td>সার্ভারের নেটওয়ার্ক যাচাই</td></tr>
+  <tr><td>নেটওয়ার্ক</td><td class="m">ss -tulpn</td><td>খোলা পোর্ট ও প্রসেস</td><td>"কী শুনছে" — হার্ডেনিং ও ট্রাবলশুটিং</td></tr>
+  <tr><td>নেটওয়ার্ক</td><td class="m">ping · traceroute · mtr</td><td>পৌঁছানো ও পথ</td><td>কানেক্টিভিটি</td></tr>
+  <tr><td>নেটওয়ার্ক</td><td class="m">dig · nslookup · host</td><td>DNS প্রশ্ন</td><td>নাম রেজলভ সমস্যা</td></tr>
+  <tr><td>নেটওয়ার্ক</td><td class="m">curl -v · wget · nc -zv host port</td><td>HTTP টেস্ট, পোর্ট খোলা কি না</td><td>অ্যাপ/ফায়ারওয়াল যাচাই</td></tr>
+  <tr><td>নেটওয়ার্ক</td><td class="m">sudo tcpdump -ni eth0 port 53</td><td>প্যাকেট ক্যাপচার</td><td>সার্ভারে Wireshark-এর বদলে</td></tr>
+  <tr><td>ইউজার</td><td class="m">id · who · last · sudo -l</td><td>পরিচয়, কে লগইন, কী sudo অনুমতি</td><td>অডিট, প্রিভিলেজ যাচাই</td></tr>
+  <tr><td>ইউজার</td><td class="m">sudo adduser · usermod -aG sudo</td><td>ইউজার যোগ, গ্রুপে দেওয়া</td><td>অ্যাক্সেস ম্যানেজমেন্ট</td></tr>
+  <tr><td>প্রসেস</td><td class="m">ps aux · top/htop · kill PID</td><td>চলমান প্রোগ্রাম</td><td>অচেনা প্রসেস খোঁজা</td></tr>
+  <tr><td>সার্ভিস</td><td class="m">systemctl status|restart|enable nginx</td><td>সার্ভিস নিয়ন্ত্রণ</td><td>সব সার্ভার কাজ</td></tr>
+  <tr><td>লগ</td><td class="m">journalctl -u ssh -f · tail -f /var/log/syslog</td><td>লাইভ লগ</td><td>ঘটনা ধরা</td></tr>
+  <tr><td>লেখা ঘাঁটা</td><td class="m">grep · awk · sed · sort · uniq -c · cut</td><td>খোঁজা, কাটা, গোনা</td><td>লগ বিশ্লেষণ</td></tr>
+  <tr><td>ফাইল</td><td class="m">find / -name "*.conf" · locate</td><td>খোঁজা</td><td>কনফিগ খোঁজা, অডিট</td></tr>
+  <tr><td>প্যাকেজ</td><td class="m">sudo apt update && sudo apt upgrade</td><td>আপডেট</td><td>প্যাচিং — নিরাপত্তার প্রথম কাজ</td></tr>
+  <tr><td>ফায়ারওয়াল</td><td class="m">sudo ufw allow from 10.0.0.0/24 to any port 22</td><td>নিয়ম</td><td>হোস্ট সুরক্ষা</td></tr>
+  <tr><td>ফাইল কপি</td><td class="m">scp · rsync -avz · sftp</td><td>নিরাপদ কপি</td><td>ব্যাকআপ, কনফিগ</td></tr>
+  <tr><td>হ্যাশ/এনক্রিপশন</td><td class="m">sha256sum file · gpg -c file</td><td>যাচাই, এনক্রিপ্ট</td><td>IOS ইমেজ যাচাই, ফাইল সুরক্ষা</td></tr>
+ </tbody></table></div>
+</div></section>
+
+<section class="band" id="bash"><div class="wrap">
+ <h2>Bash স্ক্রিপ্ট: একই কাজ বারবার নয়</h2>
+ <div class="grid">
+  <div class="box"><h3>মূল গঠন</h3><div id="b1"></div></div>
+  <div class="box"><h3>নিজের ল্যাবে জীবিত হোস্ট খোঁজা</h3><p>শুধু নিজের ল্যাব সাবনেটে চালান।</p><div id="b2"></div></div>
+  <div class="box"><h3>ব্যর্থ লগইনের রিপোর্ট</h3><div id="b3"></div></div>
+  <div class="box"><h3>প্রতিদিনের ব্যাকআপ (cron)</h3><div id="b4"></div></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="python"><div class="wrap">
+ <h2>Python: নেটওয়ার্ক ও সিকিউরিটির জন্য</h2>
+ <p class="lede">শুরু করুন <code>python3 -m venv .venv && source .venv/bin/activate</code> দিয়ে — প্রতিটা প্রজেক্টের লাইব্রেরি আলাদা থাকে। বেসিক (ভেরিয়েবল, লিস্ট, ডিকশনারি, লুপ, ফাংশন, ফাইল) এক সপ্তাহে হয়, তারপর নিচের কাজগুলো।</p>
+ <div class="grid">
+  <div class="box"><h3>সাবনেট হিসাব (ipaddress)</h3><div id="p1"></div></div>
+  <div class="box"><h3>পোর্ট খোলা কি না (socket)</h3><p>নিজের সার্ভার যাচাইয়ের জন্য।</p><div id="p2"></div></div>
+  <div class="box"><h3>সব ডিভাইসের কনফিগ ব্যাকআপ (Netmiko)</h3><div id="p3"></div></div>
+  <div class="box"><h3>show আউটপুট পার্স (re)</h3><div id="p4"></div></div>
+  <div class="box"><h3>REST API (requests)</h3><div id="p5"></div></div>
+  <div class="box"><h3>লগ থেকে CSV রিপোর্ট</h3><div id="p6"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="labs"><div class="wrap">
+ <h2>ল্যাব (VirtualBox-এ Ubuntu Server)</h2>
+ <div id="labList"></div>
+</div></section>
+
+<section class="band alt" id="proj"><div class="wrap">
+ <h2>পোর্টফোলিও প্রজেক্ট</h2>
+ <div class="grid">
+  <div class="box"><h3>১. সার্ভার হার্ডেনিং চেকার</h3><p>একটা Bash/Python স্ক্রিপ্ট যা চেক করে: রুট SSH বন্ধ? পাসওয়ার্ড লগইন বন্ধ? ufw চালু? অপ্রয়োজনীয় পোর্ট? আপডেট বাকি? SUID ফাইলের তালিকা — আর পাস/ফেইল রিপোর্ট দেয়। CIS Benchmark-এর কিছু পয়েন্ট দিয়ে শুরু করুন।</p></div>
+  <div class="box"><h3>২. নেটওয়ার্ক ব্যাকআপ টুল</h3><p>Netmiko + Git: CSV থেকে ডিভাইস, প্রতিটার কনফিগ, Git কমিট, পরিবর্তন হলে ইমেইল/টেলিগ্রাম নোটিফিকেশন। CML-এর IOL রাউটার দিয়ে টেস্ট। মডিউল ৫-এর প্রজেক্ট ৭-এর প্রথম ধাপ।</p></div>
+  <div class="box"><h3>৩. SSH আক্রমণ বিশ্লেষক</h3><p>auth.log পড়ে: কোন IP কতবার, কোন ইউজারনেম চেষ্টা হয়েছে, কোন সময়ে বেশি — CSV আর একটা ছোট গ্রাফ (matplotlib)। নিজের পাবলিক VPS-এর লগ দিয়ে চালালে আসল আক্রমণের ছবি দেখবেন।</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="res"><div class="wrap">
+ <h2>অনুশীলনের জায়গা</h2>
+ <div class="grid">
+  <div class="box"><h3>OverTheWire: Bandit</h3><p>ব্রাউজার নয়, আসল SSH দিয়ে লেভেল পার হওয়া — Linux কমান্ড শেখার সবচেয়ে মজার উপায়। <a href="https://overthewire.org/wargames/bandit/" rel="noopener">overthewire.org</a></p></div>
+  <div class="box"><h3>Linux Journey</h3><p>ধাপে ধাপে বেসিক থেকে নেটওয়ার্কিং। <a href="https://linuxjourney.com" rel="noopener">linuxjourney.com</a></p></div>
+  <div class="box"><h3>Python অফিসিয়াল টিউটোরিয়াল</h3><p><a href="https://docs.python.org/3/tutorial/" rel="noopener">docs.python.org</a> — তারপর Netmiko ও NAPALM-এর ডকুমেন্টেশন।</p></div>
+ </div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৬। ব্রাউজারের টার্মিনাল একটা অনুকরণ — আসল অভ্যাস করুন Ubuntu VM-এ।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+const S={b1:`#!/usr/bin/env bash
+set -euo pipefail          # এরর হলে থামো
+NAME="srv1"
+for port in 22 80 443; do
+  if ss -tln | grep -q ":$port "; then
+    echo "$NAME: পোর্ট $port খোলা"
+  else
+    echo "$NAME: পোর্ট $port বন্ধ"
+  fi
+done`,b2:`#!/usr/bin/env bash
+# ব্যবহার: ./sweep.sh 192.168.56
+NET=\${1:-192.168.56}
+for i in $(seq 1 254); do
+  ping -c1 -W1 "$NET.$i" &>/dev/null && echo "জীবিত: $NET.$i" &
+done
+wait`,b3:`#!/usr/bin/env bash
+LOG=/var/log/auth.log
+echo "ব্যর্থ লগইন: $(grep -c 'Failed password' $LOG)"
+echo "শীর্ষ ৫ IP:"
+grep 'Failed password' $LOG \\
+  | grep -oE 'from [0-9.]+' | awk '{print $2}' \\
+  | sort | uniq -c | sort -rn | head -5`,b4:`#!/usr/bin/env bash
+DEST=/backup/$(date +%F)
+mkdir -p "$DEST"
+tar -czf "$DEST/etc.tar.gz" /etc
+find /backup -mtime +14 -delete   # ১৪ দিনের পুরনো মুছে ফেলো
+# crontab -e  → প্রতি রাত ২টায়:
+# 0 2 * * * /usr/local/bin/backup.sh`,p1:`import ipaddress
+net = ipaddress.ip_network("192.168.10.0/24")
+for sub in net.subnets(new_prefix=26):
+    hosts = list(sub.hosts())
+    print(sub, "গেটওয়ে:", hosts[0], "হোস্ট:", len(hosts))
+print(ipaddress.ip_address("10.1.1.5") in net)   # False`,p2:`import socket
+def is_open(host, port, timeout=1.0):
+    try:
+        with socket.create_connection((host, port), timeout):
+            return True
+    except OSError:
+        return False
+for p in (22, 80, 443, 3306):
+    print(p, "খোলা" if is_open("192.168.56.10", p) else "বন্ধ")`,p3:`# pip install netmiko
+import csv, os
+from netmiko import ConnectHandler
+pw = os.environ["NET_PASS"]          # পাসওয়ার্ড কোডে নয়
+with open("devices.csv") as f:      # host,device_type
+    for row in csv.DictReader(f):
+        try:
+            with ConnectHandler(host=row["host"], device_type=row["device_type"],
+                                username="admin", password=pw) as c:
+                cfg = c.send_command("show running-config")
+            open(f"backups/{row['host']}.cfg", "w").write(cfg)
+            print("✓", row["host"])
+        except Exception as e:
+            print("✕", row["host"], e)`,p4:`import re
+out = """GigabitEthernet0/0/0   10.10.99.1  YES manual up        up
+GigabitEthernet0/0/1   unassigned  YES unset  administratively down down"""
+for m in re.finditer(r"^(\\S+)\\s+(\\S+)\\s+\\S+\\s+\\S+\\s+(.+?)\\s{2,}(\\S+)$", out, re.M):
+    name, ip, status, proto = m.groups()
+    if proto != "up":
+        print("সমস্যা:", name, status)`,p5:`# pip install requests
+import requests
+r = requests.get("https://api.github.com/repos/sufyan-github/networking-hub",
+                 timeout=10)
+r.raise_for_status()            # 4xx/5xx হলে এরর
+data = r.json()                 # JSON → ডিকশনারি
+print(data["full_name"], data["default_branch"])`,p6:`import csv, re, collections
+cnt = collections.Counter()
+for line in open("/var/log/auth.log", errors="ignore"):
+    m = re.search(r"Failed password for (\\S+) from ([\\d.]+)", line)
+    if m:
+        cnt[(m.group(2), m.group(1))] += 1
+with open("report.csv", "w", newline="") as f:
+    w = csv.writer(f); w.writerow(["ip", "user", "attempts"])
+    for (ip, user), n in cnt.most_common():
+        w.writerow([ip, user, n])`};
+for(const k in S) document.getElementById(k).innerHTML=c(S[k]);
+const L=[
+['১. Ubuntu Server VM তৈরি','VirtualBox → New → Ubuntu Server LTS ISO, ২ GB RAM, ২০ GB ডিস্ক। Adapter 1 NAT, Adapter 2 Host-only। ইনস্টলে OpenSSH টিক দিন।','ip a\nsudo apt update && sudo apt upgrade -y\nhostnamectl set-hostname srv1'],
+['২. Windows থেকে SSH কী দিয়ে লগইন','পাসওয়ার্ড লগইন বন্ধ করার আগে কী দিয়ে ঢুকতে পারছেন নিশ্চিত হোন।','# Windows PowerShell\nssh-keygen -t ed25519\ntype $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh student@192.168.56.10 "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys"\n# সার্ভারে /etc/ssh/sshd_config: PasswordAuthentication no, PermitRootLogin no\nsudo systemctl restart ssh'],
+['৩. ইউজার, গ্রুপ ও পারমিশন','একটা web গ্রুপ বানিয়ে শুধু তাদের /srv/site-এ লেখার অনুমতি দিন; অন্য ইউজার দিয়ে পরীক্ষা করুন।','sudo groupadd web\nsudo adduser alice && sudo usermod -aG web alice\nsudo mkdir -p /srv/site && sudo chown root:web /srv/site && sudo chmod 2775 /srv/site\nsu - alice -c "touch /srv/site/ok.txt"'],
+['৪. ফায়ারওয়াল চালু (নিজেকে লক না করে)','আগে SSH অনুমতি, তারপর enable।','sudo ufw default deny incoming\nsudo ufw allow from 192.168.56.0/24 to any port 22 proto tcp\nsudo ufw allow 80/tcp\nsudo ufw enable\nsudo ufw status numbered'],
+['৫. nginx ও লগ','ইনস্টল করে ব্রাউজারে খুলুন, তারপর লগ পড়ে কে কী চাইল দেখুন। ইচ্ছা করে 403 বানিয়ে ঠিক করুন (৩D দৃশ্য ২)।','sudo apt install nginx -y\nsudo tail -f /var/log/nginx/access.log\nsudo chmod 600 /var/www/html/index.nginx-debian.html   # এখন 403\nsudo tail /var/log/nginx/error.log'],
+['৬. প্রসেস ও পোর্ট অডিট','কী কী চলছে, কোনটা বাইরে থেকে পাওয়া যায় — প্রতিটার কারণ লিখুন।','ss -tulpn\nps aux --sort=-%mem | head\nsystemctl list-units --type=service --state=running'],
+['৭. tcpdump দিয়ে প্যাকেট দেখা','Windows থেকে ping আর curl দিন, সার্ভারে দেখুন।','sudo tcpdump -ni enp0s8 icmp\nsudo tcpdump -ni enp0s8 port 80 -A | head -40\nsudo tcpdump -ni enp0s8 -w cap.pcap   # পরে Wireshark-এ'],
+['৮. Bash: ব্যর্থ লগইন রিপোর্ট','ওপরের স্ক্রিপ্ট চালান; ভুল পাসওয়ার্ডে কয়েকবার SSH করে লগ তৈরি করুন।','chmod +x failed.sh && sudo ./failed.sh'],
+['৯. Python: ipaddress ও socket','নিজের ল্যাবের পোর্ট চেক, সাবনেট টেবিল।','python3 subnets.py\npython3 portcheck.py'],
+['১০. Netmiko দিয়ে CML রাউটার','CML-এ ২টা IOL রাউটার, SSH চালু (হাবের ল্যাব ০২), External Connector দিয়ে VM-এর সাথে যুক্ত; ব্যাকআপ স্ক্রিপ্ট চালান।','python3 -m venv .venv && source .venv/bin/activate\npip install netmiko\nexport NET_PASS=\'Admin@123\'\npython3 backup.py']];
+document.getElementById('labList').innerHTML=L.map(l=>`<details class="acc"><summary><b>${UI.esc(l[0])}</b></summary><div class="in"><p>${UI.esc(l[1])}</p>${c(l[2])}</div></details>`).join('');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
