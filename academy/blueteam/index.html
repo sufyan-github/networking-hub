@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Active Directory ও ব্লু টিম — শনাক্ত, প্রতিরোধ, প্রতিক্রিয়া</title>
+<meta name="claude:search" content="A Bengali Active Directory and blue-team module. A 3D Windows domain animates Kerberos (AS, TGS, AP exchanges), NTLM challenge-response and Group Policy processing, then shows password spraying, Kerberoasting, lateral movement and DCSync from the defender's side with the event IDs that reveal them and the controls that stop them. It includes a searchable Windows and Sysmon event ID reference, Sysmon and Wazuh setup, Sigma and Wazuh detection rules, a log triage drill, threat hunting queries, AD hardening (tiering, LAPS, gMSA, Protected Users), incident response playbooks, forensics basics and home labs.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/common.css">
+<style>
+/* VOICE: a SOC lead training a new analyst — calm, evidence first, every attack paired with the log line that betrays it.
+   IDEA: authentication is a conversation of tickets; attacks leave fingerprints in that conversation.
+   PICTURE: 3D domain (DC, workstations, file and app servers, SIEM); tickets fly, the SIEM lights up.
+   COLOUR and TYPE: cable-blue field, ticket lime, KDC gold, attack red, alert amber; Baloo Da 2 / Hind Siliguri / JetBrains Mono.
+   LAYOUT: bench → AD basics → event IDs → Sysmon/Wazuh → detection rules → triage drill → hunting → hardening → IR → forensics → labs. */
+.trl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.trl li{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.trl code{display:block;font:13px/1.5 "JetBrains Mono",monospace;overflow-wrap:anywhere;white-space:pre-wrap}
+.tb{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tb button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Hind Siliguri",sans-serif;cursor:pointer}
+.tb button[aria-pressed="true"]{background:var(--sky);color:#04263a;border-color:var(--sky)}
+.trl p{margin:8px 0 0;font-size:15px}.trl p.r{color:#5aa800}.trl p.w{color:var(--bad)}
+#evIn{width:100%;max-width:420px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:15px "Hind Siliguri",sans-serif;background:var(--bg);color:var(--ink);margin-bottom:10px}
+.vol{counter-reset:v;list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.vol li{counter-increment:v;border-inline-start:6px solid;padding:8px 12px;border-radius:0 10px 10px 0;background:var(--card)}
+.vol li::before{content:counter(v) ". ";font-weight:700}
+.vol li:nth-child(1),.vol li:nth-child(2){border-color:var(--bad)}.vol li:nth-child(3),.vol li:nth-child(4){border-color:#e29a2d}.vol li:nth-child(n+5){border-color:#5aa800}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}@media(max-width:800px){.tiers{grid-template-columns:1fr}}
+.tiers .box:nth-child(1){border-color:var(--bad)}.tiers .box:nth-child(2){border-color:#e29a2d}.tiers .box:nth-child(3){border-color:var(--sky)}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+ <p class="crumb"><a href="../projects/index.html#roadmap">নেটওয়ার্কিং একাডেমি (সব মডিউল)</a> · মডিউল ৯ · <a href="../../index.html">সার্টিফিকেশন হাব</a></p>
+ <h1>Active Directory ও ব্লু টিম</h1>
+ <p class="lede">বেশিরভাগ প্রতিষ্ঠানের "চাবির গোছা" Active Directory — এটা দখল মানে পুরো নেটওয়ার্ক দখল। এখানে দেখবেন লগইনের সময় ভেতরে আসলে কী হয়, আক্রমণকারী কোন ফাঁক খোঁজে, আর ডিফেন্ডার কোন লগ লাইন দেখে তাকে ধরে।</p>
+ <div class="bench">
+  <div class="stage" id="stage" aria-label="Active Directory ডোমেইনের 3D দৃশ্য"><span class="hint">টেনে ঘোরান · জুম</span><div class="tools"><button id="bReset" type="button">ক্যামেরা রিসেট</button></div></div>
+  <aside class="panel"><label for="scPick">দৃশ্য</label><select id="scPick"></select><div id="stepper" style="display:flex;flex-direction:column;gap:10px;flex:1"></div></aside>
+ </div>
+</div></header>
+
+<nav class="sec" aria-label="সেকশন"><div class="scroll"><a href="#ad">AD-এর ভিত্তি</a><a href="#events">ইভেন্ট আইডি</a><a href="#sysmon">Sysmon ও Wazuh</a><a href="#rules">ডিটেকশন রুল</a><a href="#triage">ট্রায়াজ অনুশীলন</a><a href="#hunt">থ্রেট হান্টিং</a><a href="#harden">AD শক্ত করা</a><a href="#ir">ইনসিডেন্ট রেসপন্স</a><a href="#forensics">ফরেনসিক</a><a href="#labs">ল্যাব</a></div></nav>
+
+<section class="band alt" id="ad"><div class="wrap">
+ <h2>Active Directory-র ভিত্তি</h2>
+ <div class="grid">
+  <div class="box"><h3>ডোমেইন ও DC</h3><p>ডোমেইন (corp.local) = ইউজার, কম্পিউটার, গ্রুপের কেন্দ্রীয় ডাটাবেস। <b>Domain Controller</b> সেটা রাখে, লগইন যাচাই করে (KDC), সাধারণত DNS-ও চালায়। অন্তত ২টা DC — একটা নষ্ট হলে কেউ লগইন করতে পারবে না।</p></div>
+  <div class="box"><h3>OU ও গ্রুপ</h3><p><b>OU</b> (Organizational Unit) = ফোল্ডারের মতো, GPO যুক্ত করার জায়গা (Workstations, Servers, Admins)। <b>গ্রুপ</b> = অনুমতি দেওয়ার উপায়। সবচেয়ে শক্তিশালী: Domain Admins, Enterprise Admins, Administrators, আর DC-গুলো নিজে।</p></div>
+  <div class="box"><h3>প্রোটোকল ও পোর্ট</h3><p>DNS 53 · Kerberos 88 · LDAP 389 / LDAPS 636 · SMB 445 (SYSVOL) · RPC 135 + উচ্চ পোর্ট · Global Catalog 3268 · Kerberos পাসওয়ার্ড বদল 464। ফায়ারওয়ালে DC-র দিকে এগুলো লাগে — বাকি সব বন্ধ।</p></div>
+  <div class="box"><h3>নামকরণ</h3><p>ল্যাবে corp.local চলে, কিন্তু আসল প্রতিষ্ঠানে নিজের নিবন্ধিত ডোমেইনের সাবডোমেইন ভালো (ad.example.com)। <code>.local</code> mDNS-এর সাথে সংঘর্ষ করতে পারে।</p></div>
+ </div>
+</div></section>
+
+<section class="band" id="events"><div class="wrap">
+ <h2>Windows ও Sysmon ইভেন্ট আইডি</h2>
+ <p class="lede">ডিফেন্ডারের অভিধান। খুঁজুন আইডি, নাম বা শব্দ দিয়ে (যেমন "Kerberos", "লগইন", "4769")। অনেক ইভেন্ট ডিফল্টে বন্ধ — Advanced Audit Policy GPO দিয়ে চালু করতে হয় (নিচে)।</p>
+ <input id="evIn" type="search" placeholder="খুঁজুন…" aria-label="ইভেন্ট খুঁজুন">
+ <div class="scroll"><table class="stack"><thead><tr><th>আইডি</th><th>কী</th><th>কী দেখবেন</th><th>লগ</th></tr></thead><tbody id="evBody"></tbody></table></div>
+</div></section>
+
+<section class="band alt" id="sysmon"><div class="wrap">
+ <h2>Sysmon ও Wazuh: চোখ আর মস্তিষ্ক</h2>
+ <p class="lede">Windows-এর নিজের লগ যথেষ্ট নয় — কোন প্রসেস কাকে চালাল, কোন ডোমেইনে গেল, কোন হ্যাশ — এসব দেয় <b>Sysmon</b> (Sysinternals-এর বিনামূল্যের টুল)। আর সব মেশিনের লগ এক জায়গায় এনে নিয়ম মিলিয়ে অ্যালার্ট দেয় <b>Wazuh</b> (ওপেন সোর্স SIEM/XDR)।</p>
+ <div class="grid">
+  <div class="box"><h3>১. Sysmon ইনস্টল (প্রতিটা Windows মেশিনে)</h3><p>একটা প্রস্তুত কনফিগ নিন — SwiftOnSecurity-র <i>sysmon-config</i> (শুরুর জন্য) বা Olaf Hartong-এর <i>sysmon-modular</i> (MITRE ম্যাপ করা)। কনফিগ ছাড়া Sysmon অনেক কম বা অনেক বেশি লগ দেয়।</p><div data-code="sysmon"></div></div>
+  <div class="box"><h3>২. Wazuh সার্ভার (ল্যাবে)</h3><p>সবচেয়ে সহজ: Wazuh-এর অফিসিয়াল OVA VirtualBox-এ ইমপোর্ট, বা একটা Ubuntu VM-এ all-in-one ইনস্টল স্ক্রিপ্ট। ড্যাশবোর্ড ব্রাউজারে খুলবে। অফিসিয়াল সুপারিশ ৮ GB RAM; ২–৩ এজেন্টের ল্যাবে ৪–৬ GB-তে ধীরে চলে।</p><div data-code="wazuh"></div></div>
+  <div class="box"><h3>৩. এজেন্টকে Sysmon পড়তে বলা</h3><p>Windows এজেন্টের <code>ossec.conf</code>-এ এই অংশ যোগ করে এজেন্ট রিস্টার্ট। Wazuh-এর তৈরি নিয়মগুলো Sysmon ইভেন্ট চিনে ফেলে।</p><div data-code="agent"></div></div>
+  <div class="box"><h3>৪. অডিট নীতি চালু (GPO)</h3><p>Computer Configuration → Policies → Windows Settings → Security Settings → Advanced Audit Policy। অন্তত: Logon, Kerberos Authentication Service, Kerberos Service Ticket Operations, Credential Validation, Security Group Management, Process Creation (কমান্ড লাইনসহ), Directory Service Access।</p><div data-code="audit"></div></div>
+ </div>
+</div></section>
+
+<section class="band" id="rules"><div class="wrap">
+ <h2>ডিটেকশন রুল লেখা</h2>
+ <p class="lede"><b>Sigma</b> = SIEM-নিরপেক্ষ রুলের ভাষা (YAML) — একবার লিখে Splunk, Elastic, Sentinel ইত্যাদির কোয়েরিতে রূপান্তর। <b>Wazuh</b>-এর নিজের XML রুল। দুটোতেই একই নীতি: নির্দিষ্ট আচরণ ধরুন, পরিচিত নিরীহ জিনিস বাদ দিন, MITRE ATT&amp;CK ট্যাগ দিন।</p>
+ <div class="grid">
+  <div class="box"><h3>Sigma: Kerberoasting সন্দেহ</h3><div data-code="sigma"></div><p class="sm">কম্পিউটার অ্যাকাউন্ট ($) ও krbtgt বাদ — নইলে অগণিত মিথ্যা অ্যালার্ট। পুরনো সিস্টেম RC4 ব্যবহার করলে আগে তালিকা করুন।</p></div>
+  <div class="box"><h3>Wazuh: Word থেকে PowerShell</h3><div data-code="wrule"></div><p class="sm"><code>/var/ossec/etc/rules/local_rules.xml</code>-এ রাখুন; কাস্টম রুলের আইডি ১০০০০০ থেকে। <code>/var/ossec/bin/wazuh-logtest</code> দিয়ে পরীক্ষা।</p></div>
+ </div>
+ <div class="box" style="margin-top:16px"><h3>ভালো ডিটেকশনের নিয়ম</h3><ul><li><b>আচরণ ধরুন, চিহ্ন নয়</b>: ফাইলের হ্যাশ বা IP সহজে বদলায়; "Word থেকে PowerShell" আচরণ বদলানো কঠিন (Pyramid of Pain)</li><li><b>প্রতিটা রুল পরীক্ষা</b>: Atomic Red Team দিয়ে আক্রমণ অনুকরণ করে দেখুন অ্যালার্ট আসে কিনা</li><li><b>মিথ্যা অ্যালার্ট কমান</b>: বেশি অ্যালার্ট = অ্যানালিস্ট ক্লান্ত = আসলটা চোখ এড়ায়</li><li><b>প্রতিটা অ্যালার্টের সাথে প্লেবুক</b>: "এটা এলে কী করব" লেখা থাকা চাই</li></ul></div>
+</div></section>
+
+<section class="band alt" id="triage"><div class="wrap">
+ <h2>ট্রায়াজ অনুশীলন: স্বাভাবিক না সন্দেহজনক?</h2>
+ <p class="lede">SOC অ্যানালিস্টের প্রতিদিনের কাজ। প্রতিটা লগ লাইন পড়ে সিদ্ধান্ত নিন — উত্তর এই ব্রাউজারে সেভ থাকে।</p>
+ <p><b id="trScore"></b> <button class="btn" type="button" id="trReset">আবার শুরু</button></p>
+ <ul class="trl" id="trList"></ul>
+</div></section>
+
+<section class="band" id="hunt"><div class="wrap">
+ <h2>থ্রেট হান্টিং</h2>
+ <p class="lede">অ্যালার্টের অপেক্ষা না করে নিজে খোঁজা। শুরু করুন একটা অনুমান দিয়ে ("কেউ যদি পাসওয়ার্ড স্প্রে করে থাকে, 4625 কেমন দেখাবে?"), ডাটা দেখুন, যা পান তা নতুন রুল বানান।</p>
+ <div class="grid">
+  <div class="box"><h3>সবচেয়ে বেশি ব্যর্থ লগইন কোন ইউজারে (শেষ ২৪ ঘণ্টা)</h3><div data-code="h1"></div></div>
+  <div class="box"><h3>কে কে Domain Admins-এ</h3><div data-code="h2"></div><p class="sm">তালিকা প্রতি সপ্তাহে মিলিয়ে দেখুন — অচেনা নাম = তদন্ত।</p></div>
+  <div class="box"><h3>SPN-যুক্ত ইউজার অ্যাকাউন্ট (Kerberoasting ঝুঁকি)</h3><div data-code="h3"></div><p class="sm">প্রতিটাকে gMSA-তে সরানোর পরিকল্পনা করুন।</p></div>
+  <div class="box"><h3>অনেকদিন লগইন হয়নি এমন সক্রিয় অ্যাকাউন্ট</h3><div data-code="h4"></div><p class="sm">ঘুমন্ত অ্যাকাউন্ট আক্রমণকারীর প্রিয় — নিষ্ক্রিয় করুন।</p></div>
+ </div>
+</div></section>
+
+<section class="band alt" id="harden"><div class="wrap">
+ <h2>AD শক্ত করা</h2>
+ <p class="lede">মূল নীতি: <b>উচ্চ স্তরের ক্রেডেনশিয়াল কখনো নিচের স্তরের মেশিনে নয়</b>। Domain Admin দিয়ে সাধারণ ওয়ার্কস্টেশনে লগইন করলে সেই মেশিন দখলকারী Domain Admin-এর টিকিট/হ্যাশ পেয়ে যায়। Microsoft এখন একে Enterprise Access Model বলে; মূল ধারণা টিয়ারিং।</p>
+ <div class="tiers">
+  <div class="box"><h3>Tier 0 — পরিচয়ের নিয়ন্ত্রণ</h3><p>DC, AD, PKI (AD CS), Entra Connect, এদের ব্যাকআপ। শুধু বিশেষ অ্যাডমিন ওয়ার্কস্টেশন (PAW) থেকে, আলাদা অ্যাকাউন্টে।</p></div>
+  <div class="box"><h3>Tier 1 — সার্ভার</h3><p>ফাইল, অ্যাপ, ডাটাবেস সার্ভার। সার্ভার অ্যাডমিনদের আলাদা অ্যাকাউন্ট, Tier 0-তে প্রবেশ নেই।</p></div>
+  <div class="box"><h3>Tier 2 — ওয়ার্কস্টেশন</h3><p>ইউজারদের PC ও হেল্পডেস্ক। LAPS দিয়ে প্রতিটার আলাদা লোকাল অ্যাডমিন পাসওয়ার্ড।</p></div>
+ </div>
+ <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>নিয়ন্ত্রণ</th><th>কোন আক্রমণ থামায়</th><th>কীভাবে</th></tr></thead><tbody>
+  <tr><td>Windows LAPS</td><td>একই লোকাল অ্যাডমিন দিয়ে ল্যাটারাল মুভমেন্ট</td><td class="m">Update-LapsADSchema; GPO: Configure password backup directory</td></tr>
+  <tr><td>gMSA</td><td>Kerberoasting</td><td class="m">New-ADServiceAccount (নিচে ল্যাবে)</td></tr>
+  <tr><td>Protected Users গ্রুপ</td><td>pass-the-hash, ক্রেডেনশিয়াল ক্যাশিং, RC4/NTLM</td><td class="m">Add-ADGroupMember "Protected Users" -Members admin1</td></tr>
+  <tr><td>"Account is sensitive and cannot be delegated"</td><td>ডেলিগেশন অপব্যবহার</td><td>অ্যাডমিন অ্যাকাউন্টের প্রপার্টিতে</td></tr>
+  <tr><td>Credential Guard</td><td>মেমরি থেকে হ্যাশ চুরি (LSASS)</td><td>নতুন Windows 11/Server 2025-এ যোগ্য হার্ডওয়্যারে ডিফল্টে চালু</td></tr>
+  <tr><td>SMB ও LDAP signing</td><td>NTLM relay</td><td>GPO; Windows 11 24H2/Server 2025-এ SMB signing ডিফল্টে বাধ্যতামূলক</td></tr>
+  <tr><td>NTLM কমানো</td><td>pass-the-hash, relay</td><td>প্রথমে "Audit NTLM" দিয়ে কোথায় চলে খুঁজুন, তারপর ধাপে ধাপে বন্ধ</td></tr>
+  <tr><td>MFA ও ফাঁস হওয়া পাসওয়ার্ড নিষেধ</td><td>স্প্রে, ফিশিং</td><td>রিমোট অ্যাক্সেস, VPN, অ্যাডমিন পোর্টালে MFA বাধ্যতামূলক</td></tr>
+  <tr><td>Print Spooler বন্ধ (DC-তে)</td><td>জোর করে প্রমাণীকরণ (coercion)</td><td class="m">Stop-Service Spooler; Set-Service Spooler -StartupType Disabled</td></tr>
+ </tbody></table></div>
+ <div class="note" style="margin-top:16px"><b>নিজের AD নিজে অডিট:</b> PingCastle (স্কোর ও ঝুঁকির রিপোর্ট), Purple Knight, আর BloodHound Community Edition (কোন পথে সাধারণ ইউজার থেকে Domain Admin হওয়া যায় — ডিফেন্ডাররা পথ কাটতে ব্যবহার করে)। শুধু নিজের বা অনুমতিপ্রাপ্ত ডোমেইনে।</div>
+</div></section>
+
+<section class="band" id="ir"><div class="wrap">
+ <h2>ইনসিডেন্ট রেসপন্স</h2>
+ <p class="lede">ক্লাসিক জীবনচক্র: <b>প্রস্তুতি → শনাক্ত ও বিশ্লেষণ → নিয়ন্ত্রণ, নির্মূল, পুনরুদ্ধার → পরবর্তী শিক্ষা</b>। NIST SP 800-61 Rev. 3 (২০২৫) একে CSF 2.0-এর Govern, Identify, Protect, Detect, Respond, Recover কাঠামোর সাথে মিলিয়েছে — মূল কথা একই: আগে থেকে প্রস্তুত থাকুন।</p>
+ <details class="acc"><summary><b>প্লেবুক ১: ফিশিং ইমেইলে ক্লিক</b></summary><div class="in"><ol><li>ইউজারের কাছ থেকে ইমেইল (হেডারসহ) সংগ্রহ, কখন ক্লিক, কী দিয়েছেন জানুন</li><li>পাসওয়ার্ড দিয়ে থাকলে: সঙ্গে সঙ্গে রিসেট, সব সেশন বাতিল, MFA পদ্ধতি যাচাই</li><li>ফাইল চালালে: মেশিন নেটওয়ার্ক থেকে আলাদা (EDR isolate)</li><li>একই ইমেইল আর কারা পেয়েছে খুঁজে সবার মেইলবক্স থেকে মুছুন, লিংক/ডোমেইন ব্লক</li><li>Sysmon 1/3/22 দিয়ে মেশিনে কী চলেছে, কোথায় গেছে দেখুন</li><li>রিপোর্ট, ইউজারকে ধন্যবাদ (রিপোর্ট করাকে উৎসাহ দিন)</li></ol></div></details>
+ <details class="acc"><summary><b>প্লেবুক ২: পাসওয়ার্ড স্প্রে / ব্রুট-ফোর্স</b></summary><div class="in"><ol><li>উৎস IP ও লক্ষ্য অ্যাকাউন্টের তালিকা (4625/4771)</li><li>কোনো অ্যাকাউন্টে স্প্রের পর <b>সফল</b> লগইন (4624) হয়েছে কিনা — সবচেয়ে জরুরি প্রশ্ন</li><li>সফল হলে সেই অ্যাকাউন্ট নিষ্ক্রিয়, রিসেট, তার সব কাজ তদন্ত</li><li>উৎস IP ব্লক (ভেতরের হলে সেই মেশিনও আক্রান্ত — আলাদা করুন)</li><li>দুর্বল পাসওয়ার্ড নীতি ঠিক, MFA বাড়ান</li></ol></div></details>
+ <details class="acc"><summary><b>প্লেবুক ৩: র‍্যানসমওয়্যার</b></summary><div class="in"><ol><li><b>আতঙ্ক নয়, বন্ধও নয়</b>: মেশিন বন্ধ করলে মেমরির প্রমাণ হারায়; নেটওয়ার্ক থেকে আলাদা করুন</li><li>ছড়ানো থামান: আক্রান্ত সেগমেন্টের সুইচপোর্ট/VLAN আলাদা, শেয়ার রিড-অনলি, সন্দেহজনক অ্যাকাউন্ট নিষ্ক্রিয়</li><li>ব্যবস্থাপনা, আইনি দল ও প্রয়োজনে কর্তৃপক্ষকে জানান (বাংলাদেশে BGD e-GOV CIRT)</li><li>ব্যাকআপ অক্ষত কিনা যাচাই — অফলাইন/অপরিবর্তনীয় ব্যাকআপই আসল ভরসা</li><li>প্রবেশপথ খুঁজুন (প্রায়ই VPN, RDP, ফিশিং), বন্ধ করুন, তারপর পরিষ্কার মেশিনে পুনরুদ্ধার</li><li>AD আক্রান্ত হলে krbtgt দুইবার রিসেট ও সব অ্যাডমিন পাসওয়ার্ড বদল</li></ol></div></details>
+ <details class="acc"><summary><b>প্লেবুক ৪: অচেনা কেউ Domain Admins-এ</b></summary><div class="in"><ol><li>4728/4732/4756: কে যোগ করল, কোন মেশিন থেকে, কখন</li><li>নতুন সদস্য সরান, যোগকারী অ্যাকাউন্ট নিষ্ক্রিয়</li><li>সেই সময়ের পর ওই অ্যাকাউন্টগুলো কী করেছে: 4624, 4662, 4720, GPO বদল (5136)</li><li>নতুন GPO, শিডিউলড টাস্ক, সার্ভিস খুঁজুন (টিকে থাকার চিহ্ন)</li><li>DCSync সন্দেহ হলে পুরো ডোমেইন আপোষকৃত ধরে পরিকল্পনা</li></ol></div></details>
+</div></section>
+
+<section class="band alt" id="forensics"><div class="wrap">
+ <h2>ফরেনসিকের ভিত্তি</h2>
+ <div class="two-col grid">
+  <div class="box"><h3>অস্থিরতার ক্রম (RFC 3227)</h3><p>সবচেয়ে দ্রুত হারায় যা, সেটা আগে সংগ্রহ:</p><ol class="vol"><li>CPU রেজিস্টার ও ক্যাশ</li><li>মেমরি, চলমান প্রসেস, নেটওয়ার্ক সংযোগ, ARP/রাউটিং টেবিল</li><li>টেম্প ফাইল</li><li>ডিস্ক</li><li>দূরবর্তী লগ ও মনিটরিং ডাটা</li><li>নেটওয়ার্ক টপোলজি ও কনফিগ</li><li>আর্কাইভ/ব্যাকআপ মিডিয়া</li></ol></div>
+  <div class="box"><h3>নিয়ম</h3><ul><li><b>Chain of custody</b>: কে, কখন, কী সংগ্রহ করল, কার হাতে গেল — লিখে রাখুন</li><li>মূল কপিতে কাজ নয় — ইমেজ বানিয়ে হ্যাশ (SHA-256) মিলিয়ে কপিতে কাজ</li><li>সময় অঞ্চল ও ঘড়ি নোট করুন (সব লগ UTC-তে হলে সহজ)</li><li>আক্রান্ত মেশিনে নতুন সফটওয়্যার ইনস্টল যত কম</li></ul><h3>টুল (বিনামূল্যে)</h3><ul><li>মেমরি: <b>WinPmem</b> / Magnet RAM Capture → বিশ্লেষণে <b>Volatility 3</b></li><li>দ্রুত সংগ্রহ: <b>KAPE</b>, <b>Velociraptor</b></li><li>টাইমলাইন: Eric Zimmerman-এর টুলস, <b>Hayabusa</b> / Chainsaw (EVTX দ্রুত খোঁজা)</li><li>ডিস্ক: <b>Autopsy</b></li></ul></div>
+ </div>
+</div></section>
+
+<section class="band" id="labs"><div class="wrap">
+ <h2>ল্যাব ও প্রজেক্ট</h2>
+ <div class="note"><b>১৬ GB RAM-এ:</b> DC (Windows Server ইভ্যালুয়েশন, ২–৪ GB) + Windows 11 Enterprise ইভ্যালুয়েশন (৪ GB) + Wazuh (৪–৬ GB) — মোট ১০–১৪ GB। Kali লাগলে Windows 11 বন্ধ রাখুন। Windows Server ইভ্যালুয়েশন ১৮০ দিন, Windows 11 Enterprise ৯০ দিন — স্ন্যাপশট নিন। ল্যাবটা Host-only/Internal নেটওয়ার্কে রাখুন।</div>
+ <div id="labList" style="margin-top:16px"></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="box"><h3>প্রজেক্ট ১: হোম SOC</h3><p>AD + Sysmon + Wazuh; ৫টা কাস্টম রুল (স্প্রে, Kerberoasting, নতুন অ্যাডমিন, লগ মোছা, Office→PowerShell)। প্রতিটা Atomic Red Team দিয়ে প্রমাণ করুন, স্ক্রিনশটসহ GitHub-এ।</p></div>
+  <div class="box"><h3>প্রজেক্ট ২: AD শক্ত করার আগে/পরে</h3><p>PingCastle স্কোর নিন, LAPS, gMSA, Protected Users, SMB signing, NTLM অডিট প্রয়োগ করে আবার স্কোর — পরিবর্তনের রিপোর্ট।</p></div>
+  <div class="box"><h3>প্রজেক্ট ৩: ইনসিডেন্ট রিপোর্ট</h3><p>ল্যাবে একটা আক্রমণ অনুকরণ করে (স্প্রে → সফল লগইন → নতুন অ্যাডমিন) পুরো টাইমলাইন, প্রমাণ, MITRE ম্যাপিং ও সুপারিশসহ রিপোর্ট লিখুন।</p></div>
+ </div>
+ <div class="box" style="margin-top:16px"><h3>সার্টিফিকেশন ও অনুশীলন</h3><p>শুরু: CompTIA Security+ → CyberOps Associate (Cisco) বা BTL1 (Security Blue Team) → মাঝারি: CompTIA CySA+, Microsoft SC-200। বিনামূল্যে অনুশীলন: TryHackMe-র SOC Level 1 পথ, LetsDefend, Blue Team Labs Online, CyberDefenders।</p></div>
+</div></section>
+<footer>নেটওয়ার্কিং একাডেমি · মডিউল ৯। আক্রমণের ধাপগুলো শুধু ডিফেন্ডারের দৃষ্টিকোণ থেকে; অনুকরণ শুধু নিজের বিচ্ছিন্ন ল্যাবে।</footer>
+<script src="../shared/ui.js"></script>
+<script>
+{const c=UI.code;
+const S={
+sysmon:['# অ্যাডমিন PowerShell, Sysmon ফোল্ডারে\n.\\Sysmon64.exe -accepteula -i sysmonconfig-export.xml\n# কনফিগ বদলালে\n.\\Sysmon64.exe -c sysmonconfig-export.xml\n# যাচাই: Event Viewer → Applications and Services Logs\n#   → Microsoft → Windows → Sysmon → Operational','powershell'],
+wazuh:['# Ubuntu 24.04 VM, all-in-one (ভার্সন নম্বর ডকুমেন্টেশনের Quickstart থেকে মিলিয়ে নিন)\ncurl -sO https://packages.wazuh.com/4.14/wazuh-install.sh\nsudo bash ./wazuh-install.sh -a\n# শেষে admin পাসওয়ার্ড দেখাবে → https://<VM-IP>\n# Windows এজেন্ট: ড্যাশবোর্ড → Deploy new agent → দেখানো কমান্ড চালান','bash'],
+agent:['<localfile>\n  <location>Microsoft-Windows-Sysmon/Operational</location>\n  <log_format>eventchannel</log_format>\n</localfile>\n\n<!-- তারপর: Restart-Service WazuhSvc -->','xml'],
+audit:['auditpol /set /subcategory:"Kerberos Service Ticket Operations" /success:enable /failure:enable\nauditpol /set /subcategory:"Kerberos Authentication Service" /success:enable /failure:enable\nauditpol /set /subcategory:"Process Creation" /success:enable\nauditpol /get /category:*   # কী চালু আছে দেখুন\n# প্রতিষ্ঠানে auditpol নয়, GPO দিয়ে সব মেশিনে','cmd'],
+sigma:["title: RC4 Kerberos service ticket (possible Kerberoasting)\nstatus: experimental\nlogsource:\n  product: windows\n  service: security\ndetection:\n  selection:\n    EventID: 4769\n    TicketEncryptionType: '0x17'\n    Status: '0x0'\n  filter_machine:\n    ServiceName|endswith: '$'\n  filter_krbtgt:\n    ServiceName: krbtgt\n  condition: selection and not 1 of filter_*\nlevel: medium\ntags:\n  - attack.credential-access\n  - attack.t1558.003\n\n# রূপান্তর: pip install sigma-cli\n#   sigma list targets\n#   sigma plugin install <backend>",'yaml'],
+wrule:['<group name="local,sysmon,">\n  <rule id="100100" level="12">\n    <if_group>sysmon_event1</if_group>\n    <field name="win.eventdata.parentImage" type="pcre2">(?i)\\\\winword\\.exe$</field>\n    <field name="win.eventdata.image" type="pcre2">(?i)\\\\powershell\\.exe$</field>\n    <description>Word চালু করল PowerShell — ম্যাক্রো ম্যালওয়্যার সন্দেহ</description>\n    <mitre><id>T1059.001</id></mitre>\n  </rule>\n</group>','xml'],
+h1:["Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=(Get-Date).AddHours(-24)} |\n  Group-Object { $_.Properties[5].Value } |\n  Sort-Object Count -Descending | Select-Object -First 10 Count, Name",'powershell'],
+h2:['Get-ADGroupMember "Domain Admins" -Recursive | Select-Object Name, SamAccountName','powershell'],
+h3:['Get-ADUser -Filter {ServicePrincipalName -like "*"} -Properties ServicePrincipalName, PasswordLastSet |\n  Select-Object SamAccountName, PasswordLastSet, ServicePrincipalName','powershell'],
+h4:['Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00 -UsersOnly |\n  Where-Object Enabled | Select-Object Name, LastLogonDate','powershell']};
+document.querySelectorAll('[data-code]').forEach(d=>{const s=S[d.dataset.code];d.innerHTML=c(s[0],s[1]);});
+const L=[
+['১. ডোমেইন বানানো','Windows Server ইভ্যালুয়েশন VM-এ স্থির IP (যেমন 10.10.10.10) দিন, DNS নিজের দিকে, তারপর AD DS ইনস্টল ও নতুন ফরেস্ট।','Rename-Computer DC01 -Restart\nInstall-WindowsFeature AD-Domain-Services -IncludeManagementTools\nInstall-ADDSForest -DomainName corp.local -DomainNetbiosName CORP -InstallDns\n# রিস্টার্টের পর CORP\\Administrator দিয়ে লগইন'],
+['২. OU, ইউজার, গ্রুপ','বাস্তবের মতো কাঠামো: Workstations, Servers, Staff, Admins OU; কয়েকজন ইউজার; অ্যাডমিনদের আলাদা অ্যাকাউন্ট।','"Workstations","Servers","Staff","Admins" | % { New-ADOrganizationalUnit -Name $_ }\n$p = Read-Host -AsSecureString "পাসওয়ার্ড"\nNew-ADUser alice -Path "OU=Staff,DC=corp,DC=local" -AccountPassword $p -Enabled $true\nNew-ADUser adm-alice -Path "OU=Admins,DC=corp,DC=local" -AccountPassword $p -Enabled $true\nAdd-ADGroupMember "Domain Admins" -Members adm-alice'],
+['৩. ক্লায়েন্ট যুক্ত করা','Windows 11 VM-এর DNS = DC-র IP (এটাই সবচেয়ে সাধারণ ভুল), তারপর ডোমেইনে যোগ ও সঠিক OU-তে সরান। alice দিয়ে লগইন করে klist দিয়ে টিকিট দেখুন।','Add-Computer -DomainName corp.local -Credential CORP\\Administrator -Restart\n# DC-তে:\nGet-ADComputer WS01 | Move-ADObject -TargetPath "OU=Workstations,DC=corp,DC=local"\n# WS01-এ alice হিসেবে:\nklist          # TGT ও সার্ভিস টিকিট\nwhoami /groups'],
+['৪. Sysmon + Wazuh যুক্ত','ওপরের ধাপ ১–৪ করে ড্যাশবোর্ডে WS01 ও DC01 এজেন্ট সবুজ দেখুন; Threat Hunting পাতায় Sysmon ইভেন্ট আসছে কিনা।','# DC01 ও WS01 দুটোতেই Sysmon + এজেন্ট\n# Wazuh → Agents → Active কিনা'],
+['৫. অ্যালার্ট তৈরি করে দেখা','ইচ্ছা করে ভুল পাসওয়ার্ডে ১০ বার লগইন চেষ্টা, নতুন ইউজার তৈরি, Domain Admins-এ যোগ — প্রতিটার ইভেন্ট Wazuh-এ খুঁজুন।','net user testuser P@ssw0rd123! /add /domain\nnet group "Domain Admins" testuser /add /domain\n# পরে মুছুন:\nnet user testuser /delete /domain'],
+['৬. LAPS ও gMSA','লোকাল অ্যাডমিন পাসওয়ার্ড প্রতিটা মেশিনে আলাদা করুন, আর একটা সার্ভিস অ্যাকাউন্ট gMSA-তে।','Update-LapsADSchema\nSet-LapsADComputerSelfPermission -Identity "OU=Workstations,DC=corp,DC=local"\n# GPO: Computer Config → Admin Templates → System → LAPS\n#   "Configure password backup directory" = Active Directory\nGet-LapsADPassword WS01 -AsPlainText\n\n# gMSA (ল্যাবে KDS কী তাৎক্ষণিক কার্যকর):\nAdd-KdsRootKey -EffectiveTime ((Get-Date).AddHours(-10))\nNew-ADServiceAccount svc_sql -DNSHostName svc_sql.corp.local -PrincipalsAllowedToRetrieveManagedPassword "APP01$"'],
+['৭. Atomic Red Team দিয়ে রুল যাচাই','বিচ্ছিন্ন ল্যাবের WS01-এ (স্ন্যাপশটের পর) MITRE কৌশল অনুকরণ করে দেখুন আপনার রুল ধরে কিনা। আগে -ShowDetails দিয়ে পড়ুন কী চালাবে।','Install-Module -Name invoke-atomicredteam -Scope CurrentUser\nImport-Module invoke-atomicredteam\nInvoke-AtomicTest T1059.001 -ShowDetails\nInvoke-AtomicTest T1059.001 -TestNumbers 1 -GetPrereqs\nInvoke-AtomicTest T1059.001 -TestNumbers 1\nInvoke-AtomicTest T1059.001 -TestNumbers 1 -Cleanup'],
+['৮. EVTX দ্রুত বিশ্লেষণ','DC-র Security.evtx কপি করে Hayabusa দিয়ে Sigma রুল চালিয়ে টাইমলাইন — ফরেনসিকের প্রথম ধাপ।','# github.com/Yamato-Security/hayabusa থেকে রিলিজ নামান\nhayabusa.exe csv-timeline -f Security.evtx -o timeline.csv\n# timeline.csv Timeline Explorer বা Excel-এ']];
+document.getElementById('labList').innerHTML=L.map(l=>`<details class="acc"><summary><b>${UI.esc(l[0])}</b></summary><div class="in"><p>${UI.esc(l[1])}</p>${c(l[2])}</div></details>`).join('');}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/net3d.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
